@@ -21,6 +21,11 @@ internal static class TeamYarHelper
     public static SiloValidationException Validation(string message)
         => Validation(new[] { message });
 
+    /// <summary>
+    /// The target of the request was not found (HTTP 404), the same way GetRequestResponse reports it.
+    /// </summary>
+    public static MethodNotFoundException NotFound(string message) => new(message);
+
     public static string Clean(string? value) => value?.Trim() ?? string.Empty;
 
     public static List<string> NormalizeSerials(IEnumerable<string?>? serials)
@@ -112,6 +117,22 @@ internal static class TeamYarHelper
     {
         var found = await context.Prints.AsNoTracking()
                                  .Where(p => serials.Contains(p.ProductSerial!))
+                                 .Select(p => p.ProductSerial!)
+                                 .Distinct()
+                                 .ToListAsync(cancellationToken);
+
+        return found.ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Serials that have a print record which is not revoked (soft deleted).
+    /// </summary>
+    public static async Task<HashSet<string>> GetActivePrintSerialsAsync(WmsApiContext context
+        , IReadOnlyCollection<string> serials
+        , CancellationToken cancellationToken)
+    {
+        var found = await context.Prints.AsNoTracking()
+                                 .Where(p => serials.Contains(p.ProductSerial!) && (p.SoftDelete == 0 || p.SoftDelete == null))
                                  .Select(p => p.ProductSerial!)
                                  .Distinct()
                                  .ToListAsync(cancellationToken);

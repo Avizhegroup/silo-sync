@@ -43,7 +43,7 @@ public class VerifyLocateForTeamYarHandler(WmsApiContext context
 
         if (missing.Count > 0)
         {
-            throw TeamYarHelper.Validation($"Serial(s) not found or revoked: {TeamYarHelper.Quote(missing)}.");
+            throw TeamYarHelper.NotFound($"Serial(s) not found or revoked: {TeamYarHelper.Quote(missing)}.");
         }
 
         var comparer = StringComparer.OrdinalIgnoreCase;
@@ -79,7 +79,7 @@ public class VerifyLocateForTeamYarHandler(WmsApiContext context
 
         if (withoutMovement.Count > 0)
         {
-            throw TeamYarHelper.Validation($"Serial(s) have no movement to verify: {TeamYarHelper.Quote(withoutMovement)}.");
+            throw TeamYarHelper.NotFound($"Serial(s) have no movement to verify: {TeamYarHelper.Quote(withoutMovement)}.");
         }
 
         var userId = TeamYarHelper.CurrentUserId(httpContextAccessor);

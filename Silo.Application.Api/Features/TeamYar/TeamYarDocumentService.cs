@@ -76,6 +76,8 @@ internal static class TeamYarDocumentService
                                     .Select(h => new { h.Key, h.DocumentType, h.DocumentStatus.IsUpdatePermitted })
                                     .ToListAsync(cancellationToken);
 
+        var notFound = new List<string>();
+
         foreach (var document in documents)
         {
             var header = existing.FirstOrDefault(e => string.Equals(e.Key, document.Code, StringComparison.OrdinalIgnoreCase)
@@ -83,13 +85,19 @@ internal static class TeamYarDocumentService
 
             if (header is null && document.OpType == SaveDocumentForSaleOpType.Revoke)
             {
-                errors.Add($"Document '{document.Code}' does not exist, so it can not be revoked.");
+                notFound.Add($"Document '{document.Code}' does not exist, so it can not be revoked.");
             }
 
             if (header is not null && !header.IsUpdatePermitted)
             {
                 errors.Add($"Document '{document.Code}' can not be changed or revoked in its current status.");
             }
+        }
+
+        // Input problems are reported first; a missing target (HTTP 404) only when the input itself is valid.
+        if (errors.Count == 0 && notFound.Count > 0)
+        {
+            throw TeamYarHelper.NotFound(string.Join(" ", notFound));
         }
 
         return errors;

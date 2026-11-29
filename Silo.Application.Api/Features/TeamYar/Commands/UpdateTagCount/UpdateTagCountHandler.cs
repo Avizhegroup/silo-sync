@@ -48,14 +48,16 @@ public class UpdateTagCountHandler(WmsApiContext context
                      .GroupBy(p => p.ProductSerial!, comparer)
                      .ToDictionary(g => g.Key, g => g.ToList(), comparer);
 
-        foreach (var serial in serials.Where(s => !tags.ContainsKey(s) && !prints.ContainsKey(s)))
-        {
-            errors.Add($"Serial '{serial}' does not exist or is revoked.");
-        }
-
         if (errors.Count > 0)
         {
             throw TeamYarHelper.Validation(errors);
+        }
+
+        var missing = serials.Where(s => !tags.ContainsKey(s) && !prints.ContainsKey(s)).ToList();
+
+        if (missing.Count > 0)
+        {
+            throw TeamYarHelper.NotFound($"Serial(s) not found or revoked: {TeamYarHelper.Quote(missing)}.");
         }
 
         var userId = TeamYarHelper.CurrentUserId(httpContextAccessor);

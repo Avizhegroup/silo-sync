@@ -34,7 +34,7 @@ public class RevokeTagForTeamYarHandler(WmsApiContext context
 
         if (unknown.Count > 0)
         {
-            throw TeamYarHelper.Validation($"Serial(s) not found: {TeamYarHelper.Quote(unknown)}.");
+            throw TeamYarHelper.NotFound($"Serial(s) not found: {TeamYarHelper.Quote(unknown)}.");
         }
 
         var epcs = tags.Select(t => t.TagEpc).Where(e => !string.IsNullOrWhiteSpace(e)).Distinct().ToList();

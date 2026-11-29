@@ -26,20 +26,17 @@ public class SaveSerialConsumptionHandler(WmsApiContext context
             errors.Add($"Date '{request.Date}' is not a valid Persian date (yyyy/MM/dd).");
         }
 
-        if (errors.Count == 0)
-        {
-            var found = await TeamYarHelper.GetTagSerialsAsync(context, serials, cancellationToken);
-            var missing = serials.Where(s => !found.Contains(s)).ToList();
-
-            if (missing.Count > 0)
-            {
-                errors.Add($"Serial(s) not found or revoked: {TeamYarHelper.Quote(missing)}.");
-            }
-        }
-
         if (errors.Count > 0)
         {
             throw TeamYarHelper.Validation(errors);
+        }
+
+        var found = await TeamYarHelper.GetTagSerialsAsync(context, serials, cancellationToken);
+        var missing = serials.Where(s => !found.Contains(s)).ToList();
+
+        if (missing.Count > 0)
+        {
+            throw TeamYarHelper.NotFound($"Serial(s) not found or revoked: {TeamYarHelper.Quote(missing)}.");
         }
 
         var userId = TeamYarHelper.CurrentUserId(httpContextAccessor);

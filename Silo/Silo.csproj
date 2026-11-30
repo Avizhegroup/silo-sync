@@ -6,6 +6,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="AReport.Blazor" />
 		<PackageReference Include="AutoMapper" />
         <PackageReference Include="BuildBundlerMinifier2022">
 			<PrivateAssets>all</PrivateAssets>

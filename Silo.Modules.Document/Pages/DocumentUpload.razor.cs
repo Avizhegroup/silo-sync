@@ -47,6 +47,7 @@ public partial class DocumentUpload
     [Inject] public IConfiguration Configuration { get; set; }
     [Inject] public IMapper Mapper { get; set; }
     [Inject] public IExport Export { get; set; }
+    [Inject] public AReport.ReportExporter ReportExporter { get; set; }
     [Inject] public IHostingEnvironment Environment { get; set; }
     [Inject] public IJSRuntime JSRuntime { get; set; }
 
@@ -259,18 +260,13 @@ public partial class DocumentUpload
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-         , "PreparedReport/Create"
-         , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        if (response.Value.Result < 1)
-        {
-            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-            return;
-        }
-
-        await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
     }
 
     private async Task ClearResult()

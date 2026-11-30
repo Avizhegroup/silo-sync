@@ -35,6 +35,7 @@ public partial class TruckCrossReport
 
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public IExport Export { get; set; }
+    [Inject] public AReport.ReportExporter ReportExporter { get; set; }
     [Inject] public IHostingEnvironment Environment { get; set; }
     [Inject] public IConfiguration Configuration { get; set; }
     [Inject] public IExport Exporter { get; set; }
@@ -196,18 +197,13 @@ public partial class TruckCrossReport
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-         , "PreparedReport/Create"
-         , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        if (response.Value.Result < 1)
-        {
-            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-            return;
-        }
-
-        await Exporter.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Exporter.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
 
         IsLoading = false;
     }
@@ -317,18 +313,13 @@ public partial class TruckCrossReport
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-           , "PreparedReport/Create"
-                 , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        if (response.Value.Result < 1)
-        {
-            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-            return;
-        }
-
-        await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
 
         IsLoading = false;
     }

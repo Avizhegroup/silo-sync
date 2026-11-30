@@ -4,6 +4,8 @@
     <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="AReport.Blazor" Version="1.0.4" />
+    <PackageVersion Include="AReport.Core" Version="1.0.4" />
     <PackageVersion Include="AutoMapper" Version="15.1.0" />
     <PackageVersion Include="BuildBundlerMinifier2022" Version="2.9.11" />
     <PackageVersion Include="BuildWebCompiler2022" Version="1.14.15" />

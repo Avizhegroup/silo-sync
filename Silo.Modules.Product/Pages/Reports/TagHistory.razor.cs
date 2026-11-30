@@ -46,6 +46,7 @@ public partial class TagHistory
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public IHostingEnvironment Environment { get; set; }
     [Inject] public IExport Export { get; set; }
+    [Inject] public AReport.ReportExporter ReportExporter { get; set; }
     [Inject] public IConfiguration Configuration { get; set; }
 
     [Parameter] public string? ProductSerial { get; set; }
@@ -130,11 +131,13 @@ public partial class TagHistory
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-            , "PreparedReport/Create"
-            , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
 
         IsLoading = false;
     }

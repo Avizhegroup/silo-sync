@@ -1,6 +1,8 @@
 ﻿using System.IO.Compression;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.FeatureManagement;
+using AReport;
+using AReport.Blazor;
 using Silo.Modules.Ai;
 using Silo.Profiles;
 using Telerik.Blazor.Services;
@@ -39,6 +41,22 @@ public static partial class Program
         services.AddAuthenticationCore();
 
         services.AddInfrastructureWebServices(configuration);
+
+        services.AddSingleton(sp =>
+        {
+            string webRoot = sp.GetRequiredService<IWebHostEnvironment>().WebRootPath;
+
+            ReportOptions options = new()
+            {
+                ReportsDirectory = Path.Combine(webRoot, "reports")
+            };
+
+            options.Fonts.Directories.Add(Path.Combine(webRoot, "fonts", "IranSans", "ttf"));
+
+            return options;
+        });
+
+        services.AddAReport();
 
         services.AddAiModuleServices();
 

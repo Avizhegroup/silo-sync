@@ -31,6 +31,7 @@ public partial class TagCountTransfer
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public IHostingEnvironment Environment { get; set; }
     [Inject] public IExport Export { get; set; }
+    [Inject] public AReport.ReportExporter ReportExporter { get; set; }
     [Inject] public IConfiguration Configuration { get; set; }
     [Inject] public IJSRuntime JSRuntime { get; set; }
 
@@ -310,11 +311,13 @@ public partial class TagCountTransfer
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-            , "PreparedReport/Create"
-            , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
 
         IsLoading = false;
     }

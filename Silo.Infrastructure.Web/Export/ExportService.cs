@@ -3,8 +3,7 @@ using Microsoft.JSInterop;
 
 namespace Silo.Infrastructure.Web;
 public partial class ExportService(IJSRuntime JSRuntime
-    , ILogger<ExportService> Logger
-    , IConfiguration Configuration) : IExport
+    , ILogger<ExportService> Logger) : IExport
 {
     public async Task ExportAndDownload(MemoryStream stream, string fileName)
     {
@@ -37,14 +36,5 @@ public partial class ExportService(IJSRuntime JSRuntime
         DotNetStreamReference streamRef = new(stream: stream);
 
         await JSRuntime.InvokeVoidAsync("printFileFromStream", streamRef, mimeType);
-    }
-
-    public async Task ExportAndDownloadUsingBypass(int reportId)
-    {
-        var url = Configuration["BypassIp"];
-
-        await JSRuntime.InvokeVoidAsync("window.open"
-            , $"{url}/bypass/print/{reportId}"
-            , "_blank");
     }
 }

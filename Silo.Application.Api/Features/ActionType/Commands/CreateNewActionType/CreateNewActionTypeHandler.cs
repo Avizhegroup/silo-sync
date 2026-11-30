@@ -51,7 +51,8 @@ public class CreateNewActionTypeHandler(WmsApiContext context, IMapper mapper)
 
         return new CreateNewActionTypeVm
         {
-            Result = actionType.Id
+            Result = actionType.Id,
+            Code = actionType.Code
 
         };
     }

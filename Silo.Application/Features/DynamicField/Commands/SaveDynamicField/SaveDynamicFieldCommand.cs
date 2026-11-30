@@ -7,6 +7,8 @@ public class SaveDynamicFieldCommand
     [Display(ResourceType = typeof(TextResources), Name = nameof(TextResources.APP_StringKeys_Title) )]
     [Required(ErrorMessageResourceType = typeof(TextResources), ErrorMessageResourceName = nameof(TextResources.APP_StringKeys_Validation_Required))]
     public string Title { get; set; }
+    [Display(ResourceType = typeof(TextResources), Name = nameof(TextResources.APP_StringKeys_Type))]
+    [Required(ErrorMessageResourceType = typeof(TextResources),ErrorMessageResourceName = nameof(TextResources.APP_StringKeys_Validation_Required))]
     public DynamicFieldType? FieldType { get; set; } = null;
     public bool IsSystematicField { get; set; }
     public bool IsHeaderKey { get; set; }

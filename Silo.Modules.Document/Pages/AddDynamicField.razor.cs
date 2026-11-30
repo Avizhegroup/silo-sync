@@ -8,6 +8,7 @@ public partial class AddDynamicField
 {
     public bool IsLoading = true;
     public string UserToken;
+    public bool IsCopyMode;
     public SaveDynamicFieldCommand DynamicField = new();
     public List<GetAllDynamicFieldVm> DynamicFields = new();
     public List<GetAllActionTypesDto> ActionTypes;
@@ -16,10 +17,19 @@ public partial class AddDynamicField
     public List<GetAllDynamicFieldSectionsVm> FilteredSections;
     public List<FieldTypeVm> FieldTypes = new();
     public List<ValueTypeVm> ValueTypes = new();
+    public List<DynamicFieldUiTypeVm> UiFieldTypes = new();
+    public List<GetAllProductTypeVm> Types = new();
+    public List<GetAllActionTypesDto> FilteredActionTypes => GetFilteredActionTypes();
+    public List<FieldTypeVm> TrafficFieldTypes { get; set; } = new();
+    public DynamicFieldUiType? SelectedUiFieldType { get; set; }
+    public DynamicFieldType? SelectedOperationFieldType { get; set; }
+    public DynamicFieldType? SelectedTrafficFieldType { get; set; }
+
 
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public SiloAuthenticationStateProvider AuthenticationStateProvider { get; set; }
     [Inject] public IMapper Mapper { get; set; }
+    [Inject] public IFormalDataCache FormalCache { get; set; }
 
     public EditForm EditForm { get; set; }
     public Modal ModalRemove { get; set; }
@@ -34,18 +44,13 @@ public partial class AddDynamicField
 
         Sections = (await Api.PostAsyncByUri<List<GetAllDynamicFieldSectionsVm>>("wms/Document","GetAllDynamicFieldSections")).Value;
 
-        FieldTypes = new List<FieldTypeVm>
-    {
-          
-    new FieldTypeVm { Code = DynamicFieldType.HeaderData, Title = TextResources.APP_StringKeys_Document_HeaderData },
-    new FieldTypeVm { Code = DynamicFieldType.ItemData, Title = TextResources.APP_StringKeys_Document_ItemData },
-    new FieldTypeVm { Code = DynamicFieldType.ProductField, Title = TextResources.APP_StringKeys_Product_Field },
-    new FieldTypeVm { Code = DynamicFieldType.OperationInfo, Title = TextResources.APP_StringKeys_OperationInfo },
-    new FieldTypeVm { Code = DynamicFieldType.TruckCrossPresent, Title = TextResources.APP_StringKeys_TruckCrossPresent },
-    new FieldTypeVm { Code = DynamicFieldType.TruckCrossEnter, Title = TextResources.APP_StringKeys_TruckCrossEnter },
-    new FieldTypeVm { Code = DynamicFieldType.TruckCrossExit, Title = TextResources.APP_StringKeys_TruckCrossExit }
-
-        };
+        UiFieldTypes = new()
+         {
+            new() { Code = DynamicFieldUiType.ProductField, Title = TextResources.APP_StringKeys_ProductField },
+            new() { Code = DynamicFieldUiType.OperationInfo, Title = TextResources.APP_StringKeys_OperationInfo },
+            new() { Code = DynamicFieldUiType.TrafficInfo, Title = TextResources.APP_StringKeys_TruckCrossInfo },
+            new() { Code = DynamicFieldUiType.ProductSerialInfo, Title = TextResources.APP_StringKeys_ProductSerialInfo }
+         };
 
         ValueTypes = new List<ValueTypeVm>
         {
@@ -57,7 +62,16 @@ public partial class AddDynamicField
             new() { Code = DynamicFieldValueType.Plaque, Title = TextResources.APP_StringKeys_Plaque }
         };
 
+        TrafficFieldTypes = new()
+        {
+           new() { Code = DynamicFieldType.TruckCrossPresent, Title = TextResources.APP_StringKeys_TruckCrossPresent },
+           new() { Code = DynamicFieldType.TruckCrossEnter, Title = TextResources.APP_StringKeys_TruckCrossEnter },
+           new() { Code = DynamicFieldType.TruckCrossExit, Title = TextResources.APP_StringKeys_TruckCrossExit }
+        };
+
         DynamicFields = (await Api.PostAsyncByUri<List<GetAllDynamicFieldVm>>("wms/Document", "SGetAllDynamicFields")).Value;
+
+        Types = await FormalCache.GetTypes();
 
         RebuildParentFields();
 
@@ -69,14 +83,18 @@ public partial class AddDynamicField
     {
         IsLoading = true;
 
-        if(DynamicField.ValueType == DynamicFieldValueType.DropDown &&
-           DynamicField.ValueOptionList.Count == 0)
+        if(DynamicField.ValueType == DynamicFieldValueType.DropDown && DynamicField.ValueOptionList.Count == 0)
         {
             Notification.Show(TextResources.APP_StringKeys_Validation_Choose_One_ValueOption, "error");
 
             IsLoading = false;
 
             return;
+        }
+
+        if (IsCopyMode)
+        {
+            DynamicField.Id = 0;
         }
 
         if (DynamicField.Id == 0)
@@ -104,9 +122,11 @@ public partial class AddDynamicField
 
         FixRelatedTitleForShow();
 
-        if (DynamicField.Id == 0)
+        if (DynamicField.Id == 0 && result > 0)
         {
             DynamicField.Id = result;
+
+            IsCopyMode = false;
         }
 
         Notification.Show(result > 0 ? TextResources.APP_StringKeys_Message_Success : TextResources.APP_StringKeys_Alert_Fail
@@ -119,7 +139,15 @@ public partial class AddDynamicField
     {
         DynamicField = new();
 
+        SelectedUiFieldType = null;
+
+        SelectedOperationFieldType = null;
+
+        SelectedTrafficFieldType = null;
+
         DynamicFields = new();
+
+        IsCopyMode = false;
     }
     #endregion
 
@@ -128,12 +156,33 @@ public partial class AddDynamicField
     {
         DynamicField = Mapper.Map<SaveDynamicFieldCommand>(dynamicField);
 
+        SyncUiSelectionFromFieldType();
 
         RebuildParentFields();
 
         FixRelatedTitleForShow();
 
         await InvokeAsync(StateHasChanged);
+
+        await ModalDynamicFields.Close(new());
+    }
+
+    public async Task OnCopyDynamicField(GetAllDynamicFieldVm dynamicField)
+    {
+        DynamicField = Mapper.Map<SaveDynamicFieldCommand>(dynamicField);
+
+        DynamicField.Id = 0;
+
+        IsCopyMode = true;
+
+        SyncUiSelectionFromFieldType();
+
+        RebuildParentFields();
+
+        FixRelatedTitleForShow();
+
+        await InvokeAsync(StateHasChanged);
+
         await ModalDynamicFields.Close(new());
     }
 
@@ -142,7 +191,9 @@ public partial class AddDynamicField
         if (!DynamicField.FieldType.HasValue)
         {
             ParentFields = new();
+
             DynamicField.ParentId = null;
+
             return;
         }
 
@@ -153,8 +204,7 @@ public partial class AddDynamicField
             )
             .ToList();
 
-        if (DynamicField.ParentId.HasValue &&
-            !ParentFields.Any(p => p.Id == DynamicField.ParentId))
+        if (DynamicField.ParentId.HasValue && !ParentFields.Any(p => p.Id == DynamicField.ParentId))
         {
             DynamicField.ParentId = null;
         }
@@ -164,7 +214,6 @@ public partial class AddDynamicField
     {
         RebuildParentFields();
     }
-
 
     public async Task OnModalDynamicFieldsClick(MouseEventArgs e)
     {
@@ -176,6 +225,7 @@ public partial class AddDynamicField
         foreach (var field in DynamicFields)
         {
             var typeVm = FieldTypes.FirstOrDefault(f => f.Code == field.FieldType);
+
             field.FieldTypeTitle = typeVm != null ? typeVm.Title : string.Empty;
         }
 
@@ -258,5 +308,177 @@ public partial class AddDynamicField
         DynamicField.RelatedTitle2 = DynamicField.RelatedTitle2.Equals("fake") ? string.Empty : DynamicField.RelatedTitle2;
         DynamicField.RelatedTitle3 = DynamicField.RelatedTitle3.Equals("fake") ? string.Empty : DynamicField.RelatedTitle3;
     }
+
+    private void OnUiFieldTypeChanged()
+    {
+        if (SelectedUiFieldType == DynamicFieldUiType.OperationInfo)
+        {
+            SelectedTrafficFieldType = null;
+
+            if (DynamicField.FieldType != DynamicFieldType.HeaderData &&
+                DynamicField.FieldType != DynamicFieldType.ItemData &&
+                DynamicField.FieldType != DynamicFieldType.OperationInfo)
+            {
+                SelectedOperationFieldType = DynamicFieldType.OperationInfo;
+            }
+
+            DynamicField.FieldType = SelectedOperationFieldType;
+        }
+        else if (SelectedUiFieldType == DynamicFieldUiType.TrafficInfo)
+        {
+                SelectedOperationFieldType = null;
+
+            if (DynamicField.FieldType != DynamicFieldType.TruckCrossPresent &&
+                DynamicField.FieldType != DynamicFieldType.TruckCrossEnter &&
+                DynamicField.FieldType != DynamicFieldType.TruckCrossExit)
+            {
+                SelectedTrafficFieldType = null;
+
+                DynamicField.FieldType = null;
+
+                DynamicField.SectionId = null;
+            }
+            else
+            {
+                SelectedTrafficFieldType = DynamicField.FieldType;
+            }
+        }
+        else
+        {
+            SelectedOperationFieldType = null;
+
+            SelectedTrafficFieldType = null;
+
+            DynamicField.FieldType = SelectedUiFieldType switch
+            {
+                DynamicFieldUiType.ProductField => DynamicFieldType.ProductField,
+                DynamicFieldUiType.ProductSerialInfo => DynamicFieldType.ProductSerialInfo,
+                _ => null
+            };
+
+            DynamicField.SectionId = null;
+        }
+
+        if (SelectedUiFieldType != DynamicFieldUiType.OperationInfo ||
+            (SelectedOperationFieldType != DynamicFieldType.HeaderData &&
+             SelectedOperationFieldType != DynamicFieldType.ItemData))
+        {
+            DynamicField.IsSystematicField = false;
+
+            DynamicField.IsHeaderKey = false;
+        }
+
+        RebuildParentFields();
+
+        if (!FilteredActionTypes.Any(x => x.Code?.ToString() == DynamicField.ActionType?.ToString()))
+        {
+            DynamicField.ActionType = null;
+        }
+    }
+
+    private void OnOperationFieldTypeChanged()
+    {
+        DynamicField.FieldType = SelectedOperationFieldType;
+
+        if (SelectedOperationFieldType != DynamicFieldType.HeaderData && SelectedOperationFieldType != DynamicFieldType.ItemData)
+        {
+            DynamicField.IsSystematicField = false;
+
+            DynamicField.IsHeaderKey = false;
+        }
+
+        RebuildParentFields();
+    }
+
+    private void SyncUiSelectionFromFieldType()
+    {
+        switch (DynamicField.FieldType)
+        {
+            case DynamicFieldType.HeaderData:
+            case DynamicFieldType.ItemData:
+            case DynamicFieldType.OperationInfo:
+                SelectedUiFieldType = DynamicFieldUiType.OperationInfo;
+                SelectedOperationFieldType = DynamicField.FieldType;
+                SelectedTrafficFieldType = null;
+                break;
+
+            case DynamicFieldType.ProductField:
+                SelectedUiFieldType = DynamicFieldUiType.ProductField;
+                SelectedOperationFieldType = null;
+                SelectedTrafficFieldType = null;
+                break;
+
+            case DynamicFieldType.TruckCrossPresent:
+            case DynamicFieldType.TruckCrossEnter:
+            case DynamicFieldType.TruckCrossExit:
+                SelectedUiFieldType = DynamicFieldUiType.TrafficInfo;
+                SelectedTrafficFieldType = DynamicField.FieldType;
+                SelectedOperationFieldType = null;
+                break;
+
+            case DynamicFieldType.ProductSerialInfo:
+                SelectedUiFieldType = DynamicFieldUiType.ProductSerialInfo;
+                SelectedOperationFieldType = null;
+                SelectedTrafficFieldType = null;
+                break;
+
+            default:
+                SelectedUiFieldType = null;
+                SelectedOperationFieldType = null;
+                SelectedTrafficFieldType = null;
+                break;
+        }
+    }
+
+    private List<GetAllActionTypesDto> GetFilteredActionTypes()
+    {
+        if (!SelectedUiFieldType.HasValue || ActionTypes == null)
+        {
+            return new();
+        }
+
+        return SelectedUiFieldType.Value switch
+        {
+            DynamicFieldUiType.ProductSerialInfo => ActionTypes.Where(x => GetFromValues(x.From).Contains(-1)).ToList(),
+
+            DynamicFieldUiType.OperationInfo => ActionTypes.Where(x => GetFromValues(x.From).Any(value => value >= 0)).ToList(),
+
+            _ => ActionTypes
+        };
+    }
+
+    private List<int> GetFromValues(string? from)
+    {
+        if (from.HasNoValue())
+        {
+            return new();
+        }
+
+        return from.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                   .Select(value => int.TryParse(value.Trim(), out var number)
+                       ? (int?)number
+                       : null)
+                   .Where(value => value.HasValue)
+                   .Select(value => value.Value)
+                   .ToList();
+    }
+
+    private void OnActionTypeChanged()
+    {
+        var selectedActionType = ActionTypes.FirstOrDefault(x => x.Code == DynamicField.ActionType);
+
+        DynamicField.ProductType = selectedActionType?.ProductType;
+    }
+
+    private void OnTrafficFieldTypeChanged()
+    {
+        DynamicField.FieldType = SelectedTrafficFieldType;
+
+        DynamicField.SectionId = null;
+
+        RebuildParentFields();
+    }
+
+    private string? ProductTypeTitle => Types?.FirstOrDefault(x =>  Convert.ToString(x.Code) == DynamicField.ProductType)?.Title;
     #endregion
 }

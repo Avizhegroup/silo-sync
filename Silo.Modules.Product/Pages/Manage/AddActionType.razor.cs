@@ -18,6 +18,7 @@ public partial class AddActionType
     public List<GetAllActionTypeControlsDto> ActionControls;
     public List<GetAllProductTypeVm> Types;
     public bool IsChangeTagLocation { get; set; }
+    public bool IsCodeReadOnly { get; set; }
 
     [Inject] public IFormalDataCache FormalCache { get; set; }
     [Inject] public RfidConnectApi Api { get; set; }
@@ -39,6 +40,8 @@ public partial class AddActionType
         Request = new();
 
         IsChangeTagLocation = false;
+
+        IsCodeReadOnly = false;
 
     }
 
@@ -90,22 +93,15 @@ public partial class AddActionType
 
         if (Request.Id.HasNoValue())
         {
-            bool CheckCode = (await Api.SendAsyncObjectByUri<GetActionTypeByCodeVm>(HttpMethod.Get, "ActionType/CheckCode", Request)).Value.Result;
-
-            if (CheckCode)
-            {
-                Notification.Show(TextResources.APP_StringKeys_Validation_Code_Uniqueness
-                , "error");
-                return;
-            }
-
             var result = (await Api.SendAsyncObjectByUri<CreateNewActionTypeVm>(HttpMethod.Post
                , "ActionType/Create"
-               , Request)).Value.Result;
+               , Request)).Value;
 
-            if (result > 0)
+            if (result.Result > 0)
             {
-                Request.Id = result; 
+                Request.Id = result.Result;
+
+                Request.Code = result.Code;
 
                 await ReloadActionTypes();
 
@@ -147,9 +143,22 @@ public partial class AddActionType
         Request.ActiveControls = JsonConvert.SerializeObject(dict);
     }
 
-    public async Task OnSelectType(GetAllActionTypesDto actiontype)
+    public async Task OnSelectType(GetAllActionTypesDto actiontype, bool isCopy = false)
     {
         Request = Mapper.Map<CreateNewActionTypeCommand>(actiontype);
+
+        if (isCopy)
+        {
+            Request.Id = default;
+
+            Request.Code = null;
+
+            IsCodeReadOnly = false;
+        }
+        else
+        {
+            IsCodeReadOnly = true;
+        }
 
         Request.ActionTypeKind = Enum.TryParse<ActionTypeKindEnum>(actiontype.ActionTypeKind, true,out var actionTypeKind)? actionTypeKind : ActionTypeKindEnum.Movement;
 
@@ -263,6 +272,10 @@ public partial class AddActionType
 
             Request = new CreateNewActionTypeCommand();
 
+            IsChangeTagLocation = false;
+
+            IsCodeReadOnly = false;
+
             Notification.Show(TextResources.APP_StringKeys_Alert_Success
                 , "success");
         }
@@ -303,5 +316,15 @@ public partial class AddActionType
          Request.ChoosenActionControls
              .Select(code => ActionControls.First(c => c.Code == code).Name))
      : string.Empty;
+
+    private void OnActionTypeKindChanged()
+    {
+        if (Request.ActionTypeKind != ActionTypeKindEnum.Movement)
+        {
+            IsChangeTagLocation = false;
+
+            Request.ChangeTagLocation = 0;
+        }
+    }
 
 }

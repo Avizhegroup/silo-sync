@@ -16424,7 +16424,7 @@ namespace Silo.Shared
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to وضعیت تغییر سند
+        ///   Looks up a localized string similar to تغییر وضعیت سند
         /// </summary>
         public static string APP_StringKeys_ActionTypeChangeDocStatus
         {
@@ -16607,6 +16607,39 @@ namespace Silo.Shared
             get
             {
                 return ResourceManager.GetString("APP_StringKeys_ChangeTagLocation");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to اطلاعات سریال کالا 
+        /// </summary>
+        public static string APP_StringKeys_ProductSerialInfo
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_ProductSerialInfo");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to اطلاعات تعریف کالا
+        /// </summary>
+        public static string APP_StringKeys_ProductField
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_ProductField");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to اطلاعات تردد
+        /// </summary>
+        public static string APP_StringKeys_TruckCrossInfo
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_TruckCrossInfo");
             }
         }
 

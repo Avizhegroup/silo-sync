@@ -1,4 +1,4 @@
-﻿namespace Silo.Domains.Entities.Api;
+﻿namespace Silo.Domains.Entities;
 
 [Table("tbl_UHFReaderLogHeader")]
 public class UHFReaderLogHeader

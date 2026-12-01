@@ -9,6 +9,7 @@
 @using Silo.Shared.Components
 
 <PageTitle>@PageTitle</PageTitle>
+
 <div class="row col-md-12">
     <div class="card card-stats col-md-12 text-align-center" style="margin-bottom:5px;">
         <div class="form-search-span" style="margin-bottom:10px;">
@@ -17,17 +18,47 @@
                       OnInvalidSubmit="OnInvalidSubmit"
                       OnValidSubmit="OnValidSubmit">
                 <DataAnnotationsValidator />
-                <div class="d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 2px !important; margin-top: 15px">
-                    <label style="margin-right: 60px !important;">@TextResources.APP_StringKeys_Field_Id :</label>
-                    <InputNumber @bind-Value="DynamicField.Id" class="form-control input-search-span-lg pointer"
-                                 readonly="readonly" style="width: 130px!important;" />
-                    <label style="margin-right: 17px !important;">@TextResources.APP_StringKeys_Title :</label>
-                    <TelerikTextBox @bind-Value="DynamicField.Title" Class="form-control input-search-span-lg pointer" Width="180px!important;"></TelerikTextBox>
-                    <label style="margin-right: 15px !important;">@TextResources.APP_StringKeys_ActionType :</label>
-                    <TelerikDropDownList Data="ActionTypes"
+                <div class="d-flex flex-row align-items-center flex-wrap"
+                     style="margin-bottom: 10px !important; margin-top: 15px;">
+                    @if (!IsCopyMode)
+                    {
+                        <label style="margin-right: 20px !important;">@TextResources.APP_StringKeys_Field_Id :</label>
+                        <InputNumber @bind-Value="DynamicField.Id"
+                                     class="form-control input-search-span-lg pointer"
+                                     readonly="readonly"
+                                     style="width: 130px!important;" />
+                    }
+                    <label style="margin-right: 17px !important;"> @TextResources.APP_StringKeys_Title :</label>
+                    <TelerikTextBox @bind-Value="DynamicField.Title"
+                                    Class="form-control input-search-span-lg pointer"
+                                    Width="180px!important;" />
+                    <label style="margin-right: 33px !important;"> @TextResources.APP_StringKeys_FieldType :</label>
+                    <TelerikDropDownList Data="@UiFieldTypes"
+                                         TItem="DynamicFieldUiTypeVm"
+                                         TValue="DynamicFieldUiType?"
+                                         TextField="Title"
+                                         ValueField="Code"
+                                         @bind-Value="SelectedUiFieldType"
+                                         @bind-Value:after="OnUiFieldTypeChanged"
+                                         DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                         Width="200px"
+                                         Class="drop-all">
+                        <DropDownListSettings>
+                            <DropDownListPopupSettings Class="text-align-right" />
+                        </DropDownListSettings>
+                    </TelerikDropDownList>
+
+                    <label style="margin-right: 15px !important;"> @TextResources.APP_StringKeys_ActionType :</label>
+                    <TelerikDropDownList Data="@FilteredActionTypes"
                                          TextField="@nameof(GetAllActionTypesDto.Title)"
                                          ValueField="@nameof(GetAllActionTypesDto.Code)"
-                                         @bind-Value="DynamicField.ActionType"
+                                         Value="@DynamicField.ActionType"
+                                         ValueChanged="@((int? value) =>
+                                                                 {
+                                                                     DynamicField.ActionType = value;
+                                                                     OnActionTypeChanged();
+                                                                 })"
+                                         ValueExpression="@(() => DynamicField.ActionType)"
                                          DefaultText="@TextResources.APP_StringKeys_NotChoosed"
                                          Filterable="true"
                                          FilterOperator="StringFilterOperator.Contains"
@@ -37,129 +68,214 @@
                             <DropDownListPopupSettings Class="text-align-right" />
                         </DropDownListSettings>
                     </TelerikDropDownList>
-                    <label style="margin-right: 30px !important;">@TextResources.APP_StringKeys_Type :</label>
-                    <TelerikDropDownList Data="FieldTypes"
-                                         TItem="FieldTypeVm"
-                                         TValue="DynamicFieldType?"
-                                         TextField="Title"
-                                         ValueField="Code"
-                                         @bind-Value="DynamicField.FieldType"
-                                         @bind-Value:after="OnFieldTypeChanged"
-                                         DefaultText="@TextResources.APP_StringKeys_NotChoosed"
-                                         Width="200px"
-                                         Class="drop-all">
-                        <DropDownListSettings>
-                            <DropDownListPopupSettings Class="text-align-right" />
-                        </DropDownListSettings>
-                    </TelerikDropDownList>
+                    <label style="margin-right: 20px !important;"> @TextResources.APP_StringKeys_ProductType : </label>
+                    <span class="form-control input-search-span-lg"
+                          style="width: 200px !important; display: inline-block; height: 31px;">
+                        @ProductTypeTitle
+                    </span>
                 </div>
-                <div class="d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 2px !important;">
-                    <label style="margin-right: 30px !important;">@TextResources.APP_StringKeys_RelatedTitles :</label>
-                    <InputText @bind-Value="DynamicField.RelatedTitle1" class="form-control input-search-span-lg pointer" />
-                    <InputText @bind-Value="DynamicField.RelatedTitle2" class="form-control input-search-span-lg pointer" />
-                    <InputText @bind-Value="DynamicField.RelatedTitle3" class="form-control input-search-span-lg pointer" />
-                    <label style="margin-right: 38px !important;">@TextResources.APP_StringKeys_Systematic_Element :</label>
-                    <InputCheckbox @bind-Value="DynamicField.IsSystematicField" style="margin-right: 5px;" />
-                    <label style="margin-right: 20px !important;">@TextResources.APP_StringKeys_Header_Key :</label>
-                    <InputCheckbox @bind-Value="DynamicField.IsHeaderKey" style="margin-right: 5px;" />
-                    <label style="margin-right: 20px !important;"> @TextResources.APP_StringKeys_Required : </label>
-                    <InputCheckbox @bind-Value="DynamicField.IsRequired" style="margin-right: 5px;" />
-                    <label style="margin-right: 10px !important;">@TextResources.APP_StringKeys_ValueType :</label>
-                    <InputRadioGroup @bind-Value="DynamicField.ValueType">
-                        <label style="margin-right: 10px !important;"> @TextResources.APP_StringKeys_Textbox  </label>
-                        <InputRadio Value="DynamicFieldValueType.TextBox" />
-                        <label style="margin-right: 10px !important;"> @TextResources.APP_StringKeys_Barcode  </label>
-                        <InputRadio Value="DynamicFieldValueType.Barcode" />
-                        <label style="margin-right: 10px !important;"> @TextResources.APP_StringKeys_Dropdown  </label>
-                        <InputRadio Value="DynamicFieldValueType.DropDown" />
-                        <label style="margin-right: 10px !important;"> @TextResources.APP_StringKeys_Numeric  </label>
-                        <InputRadio Value="DynamicFieldValueType.Numeric" />
-                        <label style="margin-right: 10px !important;"> @TextResources.APP_StringKeys_RichTextEditor  </label>
-                        <InputRadio Value="DynamicFieldValueType.RichTextEditor" />
-                        <label style="margin-right: 10px !important;"> @TextResources.APP_StringKeys_Plaque  </label>
-                        <InputRadio Value="DynamicFieldValueType.Plaque" />
-                    </InputRadioGroup>
-                    <label style="margin-right: 20px !important;"> نمایش در جداول اطلاعاتی : </label>
-                    <InputCheckbox @bind-Value="DynamicField.FieldShowColumn" style="margin-right: 5px;" />
-                    <label style="margin-right: 20px !important;"> نمایش در جداول اطلاعاتی عملیاتی : </label>
-                    <InputCheckbox @bind-Value="DynamicField.FieldShowColumnForAction" style="margin-right: 5px;" />
-                    <label style="margin-right: 20px !important; margin-left: 5px;"> فقط خواندنی : </label>
-                    <TelerikCheckBox @bind-Value="DynamicField.IsReadOnly" />
-                </div>
-                <div class="d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 2px !important; margin-top: 4px;">
-                    <label style="margin-right: 28px !important;">@TextResources.APP_StringKeys_DisplayOrder :</label>
-                    <InputNumber @key="DynamicField.Id"
-                                 @bind-Value="DynamicField.Order"
-                                 TValue="int?"
-                                 Min="0"
-                                 Step="1"
-                                 class="form-control input-search-span-lg pointer"
-                                 style="width: 197px !important;" />
-                    <label style="margin-right: 174px !important;">
-                        @TextResources.APP_StringKeys_SectionId :
-                    </label>
-                    <TelerikDropDownList Data="@(Sections?.Where(s => DynamicField.FieldType.HasValue && s.DynamicFieldType == (int)DynamicField.FieldType.Value).ToList()
-                                                                                                                  ?? new List<GetAllDynamicFieldSectionsVm>())"
-                                         TextField="@nameof(GetAllDynamicFieldSectionsVm.Title)"
-                                         ValueField="@nameof(GetAllDynamicFieldSectionsVm.Id)"
-                                         @bind-Value="DynamicField.SectionId"
-                                         DefaultText="@TextResources.APP_StringKeys_NotChoosed"
-                                         Width="200px"
-                                         Class="drop-all">
-                        <DropDownListSettings>
-                            <DropDownListPopupSettings Class="text-align-right" />
-                        </DropDownListSettings>
-                    </TelerikDropDownList>
-                    <label style="margin-right: 15px !important;">
-                        @TextResources.APP_StringKeys_ParentField :
-                    </label>
-                    <TelerikDropDownList Data="ParentFields"
-                                         TextField="@nameof(GetAllDynamicFieldVm.Title)"
-                                         ValueField="@nameof(GetAllDynamicFieldVm.Id)"
-                                         @bind-Value="DynamicField.ParentId"
-                                         DefaultText="@TextResources.APP_StringKeys_NotChoosed"
-                                         Width="200px"
-                                         Class="drop-all">
-                        <DropDownListSettings>
-                            <DropDownListPopupSettings Class="text-align-right" />
-                        </DropDownListSettings>
-                    </TelerikDropDownList>
-                    <div class="d-flex flex-row align-items-center" style="margin-left: 20px;">
-                        <button id="btn-list" class="btn btn-light" type="button" style="margin-left: 2px; margin-right: 10px;" @onclick="OnModalDynamicFieldsClick">
-                            <MaterialIcon IconName="list"></MaterialIcon>
-                        </button>
-                        <button id="btn-clear" class="btn btn-warning" type="button" style="margin-left: 2px; margin-right: 2px;" @onclick="OnClearClick">
-                            <MaterialIcon IconName="refresh"></MaterialIcon>
-                        </button>
-                        <button class="btn btn-danger" type="button" style="margin-left: 2px; margin-right: 2px;" @onclick="OnRemoveModalClick">
-                            <MaterialIcon IconName="delete"></MaterialIcon>
-                        </button>
-                        <button id="btn-send" class="btn btn-primary" ButtonType="ButtonType.Submit" style="margin-left: 2px; margin-right: 2px;">
-                            <MaterialIcon IconName="save"></MaterialIcon>
-                        </button>
+
+                @if (SelectedUiFieldType == DynamicFieldUiType.OperationInfo || SelectedUiFieldType == DynamicFieldUiType.TrafficInfo)
+                {
+                    <div class="border rounded p-3"  style="margin: 10px 5px 12px 5px;">
+                        <div style="font-weight:600; margin-bottom:15px; text-align:right;"> تنظیمات اختصاصی نوع فیلد </div>
+                        <div class="d-flex flex-row align-items-center flex-wrap"
+                             style="margin-bottom: 2px !important;">
+
+                            @if (SelectedUiFieldType == DynamicFieldUiType.OperationInfo)
+                            {
+                                <div class="d-flex flex-row align-items-center flex-wrap"  style="margin-right: 40px;">                                  
+                                    <label style="margin-left: 15px;"> ارتباط با ماژول اسناد: </label>
+                                    <InputRadioGroup TValue="DynamicFieldType?"
+                                                     @bind-Value="SelectedOperationFieldType"
+                                                     @bind-Value:after="OnOperationFieldTypeChanged">
+                                        <label class="me-3">
+                                            <InputRadio TValue="DynamicFieldType?"
+                                                        Value="@DynamicFieldType.OperationInfo" />
+                                            ارتباط ندارد
+                                        </label>
+                                        <label class="me-3">
+                                            <InputRadio TValue="DynamicFieldType?"
+                                                        Value="@DynamicFieldType.HeaderData" />
+                                            @TextResources.APP_StringKeys_Document_HeaderData
+                                        </label>
+                                        <label class="me-3">
+                                            <InputRadio TValue="DynamicFieldType?"
+                                                        Value="@DynamicFieldType.ItemData" />
+                                            @TextResources.APP_StringKeys_Document_ItemData
+                                        </label>
+                                    </InputRadioGroup>
+                                </div>
+                            }
+
+                            @if (SelectedUiFieldType == DynamicFieldUiType.OperationInfo &&
+                                 (SelectedOperationFieldType == DynamicFieldType.HeaderData ||
+                                  SelectedOperationFieldType == DynamicFieldType.ItemData))
+                            {
+                                <label style="margin-right: 25px !important;"> @TextResources.APP_StringKeys_Systematic_Element : </label>
+                                <InputCheckbox @bind-Value="DynamicField.IsSystematicField"
+                                               style="margin-right: 5px;" />
+                                <label style="margin-right: 20px !important;"> @TextResources.APP_StringKeys_Header_Key : </label>
+                                <InputCheckbox @bind-Value="DynamicField.IsHeaderKey"
+                                               style="margin-right: 5px;" />
+                            }
+
+                            @if (SelectedUiFieldType == DynamicFieldUiType.TrafficInfo)
+                            {
+                                <label style="margin-right: 48px !important;">نوع تردد:</label>                   
+                                <TelerikDropDownList Data="@TrafficFieldTypes"
+                                                     TItem="FieldTypeVm"
+                                                     TValue="DynamicFieldType?"
+                                                     TextField="@nameof(FieldTypeVm.Title)"
+                                                     ValueField="@nameof(FieldTypeVm.Code)"
+                                                     @bind-Value="SelectedTrafficFieldType"
+                                                     @bind-Value:after="OnTrafficFieldTypeChanged"
+                                                     DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                                     Width="200px"
+                                                     Class="drop-all">
+                                    <DropDownListSettings>
+                                        <DropDownListPopupSettings Class="text-align-right" />
+                                    </DropDownListSettings>
+                                </TelerikDropDownList>
+
+                                <label style="margin-right: 48px !important;">
+                                    @TextResources.APP_StringKeys_SectionId :
+                                </label>
+
+                                <TelerikDropDownList Data="@(Sections?.Where(s =>
+                                                                      DynamicField.FieldType.HasValue &&
+                                                                      s.DynamicFieldType == (int)DynamicField.FieldType.Value).ToList()
+                                                                     ?? new List<GetAllDynamicFieldSectionsVm>())"
+                                                     TextField="@nameof(GetAllDynamicFieldSectionsVm.Title)"
+                                                     ValueField="@nameof(GetAllDynamicFieldSectionsVm.Id)"
+                                                     @bind-Value="DynamicField.SectionId"
+                                                     DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                                     Width="200px"
+                                                     Class="drop-all">
+                                    <DropDownListSettings>
+                                        <DropDownListPopupSettings Class="text-align-right" />
+                                    </DropDownListSettings>
+                                </TelerikDropDownList>
+                            }
+                        </div>
                     </div>
+                }
+
+                <div class="border rounded p-3"  style="margin: 10px 5px 12px 5px;">
+                    <div style="font-weight:600; margin-bottom:15px; text-align:right;">  تنظیمات عمومی  </div>
+                    <div class="d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 8px !important;">
+                        <label style="margin-right: 38px !important;"> @TextResources.APP_StringKeys_ValueType :  </label>
+                        <TelerikDropDownList Data="@ValueTypes"
+                                             TextField="Title"
+                                             ValueField="Code"
+                                             @bind-Value="DynamicField.ValueType"
+                                             Width="200px">
+                        </TelerikDropDownList>
+
+                        <label style="margin-right: 25px !important;"> @TextResources.APP_StringKeys_Required : </label>           
+                        <TelerikCheckBox @bind-Value="DynamicField.IsRequired" />
+                        <label style="margin-right: 20px !important;"> نمایش در جداول اطلاعاتی : </label>                   
+                        <TelerikCheckBox @bind-Value="DynamicField.FieldShowColumn" />
+                        <label style="margin-right: 20px !important;"> نمایش در جداول اطلاعاتی عملیاتی : </label>                    
+                        <TelerikCheckBox @bind-Value="DynamicField.FieldShowColumnForAction" />
+                        <label style="margin-right: 25px !important;"> غیرقابل ویرایش (Readonly) : </label>
+                        <TelerikCheckBox @bind-Value="DynamicField.IsReadOnly" />
+                    </div>
+                </div>
+
+                <div class="border rounded p-3" style="margin: 10px 5px 12px 5px;">
+                    <div style="font-weight:600; margin-bottom:15px; text-align:right;"> ارتباطات و ترتیب </div>
+                    <div class="d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 10px !important;">
+                        <label style="margin-right: 52px !important;"> @TextResources.APP_StringKeys_ParentField : </label>
+                        <TelerikDropDownList Data="ParentFields"
+                                             TextField="@nameof(GetAllDynamicFieldVm.Title)"
+                                             ValueField="@nameof(GetAllDynamicFieldVm.Id)"
+                                             @bind-Value="DynamicField.ParentId"
+                                             DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                             Width="200px"
+                                             Class="drop-all">
+                            <DropDownListSettings>
+                                <DropDownListPopupSettings Class="text-align-right" />
+                            </DropDownListSettings>
+                        </TelerikDropDownList>
+
+                        <label style="margin-right: 142px !important;"> @TextResources.APP_StringKeys_DisplayOrder : </label>
+                        <InputNumber @key="DynamicField.Id"
+                                     @bind-Value="DynamicField.Order"
+                                     TValue="int?"
+                                     Min="0"
+                                     Step="1"
+                                     class="form-control input-search-span-lg pointer"
+                                     style="width: 197px !important;" />
+                    </div>
+
+                    <div class="d-flex flex-row align-items-center flex-wrap">
+                        <label style="margin-right: 20px !important;"> @TextResources.APP_StringKeys_RelatedTitles : </label>
+                        <InputText @bind-Value="DynamicField.RelatedTitle1"
+                                   class="form-control input-search-span-lg pointer" />
+                        <InputText @bind-Value="DynamicField.RelatedTitle2"
+                                   class="form-control input-search-span-lg pointer" />
+                        <InputText @bind-Value="DynamicField.RelatedTitle3"
+                                   class="form-control input-search-span-lg pointer" />
+                    </div>
+                </div>
+
+                <div class="d-flex flex-row align-items-center justify-content-end"  style="margin: 10px 5px 5px 5px;">
+                    <button id="btn-list"
+                            class="btn btn-light"
+                            type="button"
+                            style="margin-left: 2px; margin-right: 2px;"
+                            @onclick="OnModalDynamicFieldsClick">
+                        <MaterialIcon IconName="list"></MaterialIcon>
+                    </button>
+
+                    <button id="btn-clear"
+                            class="btn btn-warning"
+                            type="button"
+                            style="margin-left: 2px; margin-right: 2px;"
+                            @onclick="OnClearClick">
+                        <MaterialIcon IconName="refresh"></MaterialIcon>
+                    </button>
+
+                    <button class="btn btn-danger"
+                            type="button"
+                            style="margin-left: 2px; margin-right: 2px;"
+                            @onclick="OnRemoveModalClick">
+                        <MaterialIcon IconName="delete"></MaterialIcon>
+                    </button>
+
+                    <button id="btn-send"
+                            class="btn btn-primary"
+                            ButtonType="ButtonType.Submit"
+                            style="margin-left: 2px; margin-right: 2px;">
+                        <MaterialIcon IconName="save"></MaterialIcon>
+                    </button>
                 </div>
             </EditForm>
         </div>
     </div>
 </div>
+
 @if (DynamicField.ValueType == DynamicFieldValueType.DropDown)
 {
     <div class="row col-md-12">
         <div class="card card-stats col-md-12 text-align-center" style="margin-bottom:5px;">
             <div class="form-search-span" style="margin-bottom:10px;">
-                <div class=" d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 2px !important;">
+                <div class="d-flex flex-row align-items-center flex-wrap"  style="margin-bottom: 2px !important;">
                     <div style="margin-top:-40px;">
                         <label>@TextResources.APP_StringKeys_Title:</label>
-                        <TelerikTextBox @bind-Value="DynamicField.ValueOption" Class="form-control input-search-span">
+                        <TelerikTextBox @bind-Value="DynamicField.ValueOption"
+                                        Class="form-control input-search-span">
                         </TelerikTextBox>
-                        <button style="margin-right: 7px;" id="btn-contact" class="btn btn-primary"
-                                type="button" @onclick="OnAddOptionClick">
+                        <button style="margin-right: 7px;"
+                                id="btn-contact"
+                                class="btn btn-primary"
+                                type="button"
+                                @onclick="OnAddOptionClick">
                             <MaterialIcon IconName="add"></MaterialIcon>
                         </button>
                     </div>
-                    <div class=" d-flex flex-row align-items-center flex-wrap col-md-6 border"
-                         style="min-height: 90px;width: 430px!important;margin-right: 20px; margin-top:10px;">
+                    <div class="d-flex flex-row align-items-center flex-wrap col-md-6 border" style="min-height: 90px; width: 430px!important; margin-right: 20px; margin-top:10px;">
                         @foreach (string option in DynamicField.ValueOptionList)
                         {
                             <span class="list-item item-contact"
@@ -169,9 +285,10 @@
                         }
                     </div>
                 </div>
-                <div class=" d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 2px !important;">
+
+                <div class="d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 2px !important;">
                     <div style="margin-top:-40px;">
-                        <label style="margin-right: 10px; margin-top:-10px;">@TextResources.APP_StringKeys_Default_value:</label>
+                        <label style="margin-right: 10px; margin-top:-10px;"> @TextResources.APP_StringKeys_Default_value: </label>
                         <TelerikDropDownList @ref="ValueOptionsDropDown"
                                              Data="DynamicField.ValueOptionList"
                                              TextField="."
@@ -192,6 +309,7 @@
         </div>
     </div>
 }
+
 <Modal Buttons="ModalButtons.Close"
        ModalTitle="@TextResources.APP_StringKeys_Choose"
        @ref="ModalDynamicFields"
@@ -218,7 +336,7 @@
                                 <td class="td-style td-dt">@TextResources.APP_StringKeys_Document_ItemData</td>
                                 break;
                             case DynamicFieldType.ProductField:
-                                <td class="td-style td-dt">@TextResources.APP_StringKeys_Product_Field</td>
+                                <td class="td-style td-dt">@TextResources.APP_StringKeys_ProductField</td>
                                 break;
                             case DynamicFieldType.OperationInfo:
                                 <td class="td-style td-dt">@TextResources.APP_StringKeys_OperationInfo</td>
@@ -231,6 +349,9 @@
                                 break;
                             case DynamicFieldType.TruckCrossExit:
                                 <td class="td-style td-dt">@TextResources.APP_StringKeys_TruckCrossExit</td>
+                                break;
+                            case DynamicFieldType.ProductSerialInfo:
+                                <td class="td-style td-dt">@TextResources.APP_StringKeys_ProductSerialInfo</td>
                                 break;
                             default:
                                 <td class="td-style td-dt"></td>
@@ -288,6 +409,11 @@
                                     class="btn-dt-1 btn-success tr-buttom btn">
                                 @TextResources.APP_StringKeys_Choose
                             </button>
+
+                            <button @onclick="async () => await OnCopyDynamicField(dynamicField)"
+                                    class="btn-dt-1 btn-primary tr-buttom btn">
+                                کپی
+                            </button>
                         </td>
                     </RowTemplate>
 
@@ -305,7 +431,7 @@
                         <GridColumn Field="@nameof(GetAllDynamicFieldVm.RelatedTitle2)" Title="@TextResources.APP_StringKeys_RelatedTitle">2</GridColumn>
                         <GridColumn Field="@nameof(GetAllDynamicFieldVm.RelatedTitle3)" Title="@TextResources.APP_StringKeys_RelatedTitle">3</GridColumn>
                         <GridColumn Field="@nameof(GetAllDynamicFieldVm.ValueType)" Title="@TextResources.APP_StringKeys_ValueType" />
-                        <GridColumn Width="60px" />
+                        <GridColumn Width="100px" />
                     </GridColumns>
                 </TelerikGrid>
 

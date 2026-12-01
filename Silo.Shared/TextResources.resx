@@ -4600,7 +4600,7 @@
     <value>وضعیت سند مجاز</value>
   </data>
   <data name="APP_StringKeys_ActionTypeChangeDocStatus" xml:space="preserve">
-    <value>وضعیت تغییر سند</value>
+    <value>تغییر وضعیت سند</value>
   </data>
   <data name="APP_StringKeys_ParentField" xml:space="preserve">
     <value>کد والد</value>
@@ -4637,5 +4637,32 @@
   </data>
   <data name="APP_StringKeys_Variety_ProductCode" xml:space="preserve">
     <value>تنوع کدکالا</value>
+  </data>
+  <data name="APP_StringKeys_AllowCancelTag" xml:space="preserve">
+    <value>امکان لغو تگ</value>
+  </data>
+  <data name="APP_StringKeys_AllowRePrintTag" xml:space="preserve">
+    <value>امکان چاپ مجدد تگ</value>
+  </data>
+  <data name="APP_StringKeys_AllowEditInformation" xml:space="preserve">
+    <value>امکان ویرایش اطلاعات</value>
+  </data>
+  <data name="APP_StringKeys_AllowEditTagValue" xml:space="preserve">
+    <value>امکان ویرایش مقدار تگ</value>
+  </data>
+  <data name="APP_StringKeys_ChangeTagLocation" xml:space="preserve">
+    <value>پاکسازی موقعیت مکانی تگ</value>
+  </data>
+  <data name="APP_StringKeys_ProductSerialInfo" xml:space="preserve">
+    <value>اطلاعات سریال کالا</value>
+  </data>
+  <data name="APP_StringKeys_ProductField" xml:space="preserve">
+    <value>اطلاعات تعریف کالا</value>
+  </data>
+  <data name="APP_StringKeys_TruckCrossInfo" xml:space="preserve">
+    <value>اطلاعات تردد</value>
+  </data>
+  <data name="APP_StringKeys_AllowTransferProductCount" xml:space="preserve">
+    <value>امکان انتقال مقدار تگ</value>
   </data>
 </root>

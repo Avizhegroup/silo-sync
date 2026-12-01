@@ -282,7 +282,7 @@ public partial class ApiSync
             , command.Images
             , command.Variables);
 
-        await Exporter.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Exporter.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }

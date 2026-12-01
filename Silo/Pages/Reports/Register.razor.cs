@@ -209,7 +209,7 @@ public partial class Register
             , command.Images
             , command.Variables);
 
-        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }

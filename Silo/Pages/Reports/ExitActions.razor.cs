@@ -2,7 +2,6 @@
 using System.Text.Json;
 using AutoMapper;
 using Newtonsoft.Json.Linq;
-using Silo.Application;
 using Silo.Shared.Components.Print;
 using Silo.Shared.Tools;
 
@@ -360,7 +359,7 @@ public partial class ExitActions
             , command.Images
             , command.Variables);
 
-        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }
@@ -408,7 +407,7 @@ public partial class ExitActions
             , command.Images
             , command.Variables);
 
-        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }
@@ -576,7 +575,7 @@ public partial class ExitActions
                 , command.Images
                 , command.Variables);
 
-            await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+            await Export.ShowReport(reportPdf, command.Title);
         }
 
         void PrepareFilters()

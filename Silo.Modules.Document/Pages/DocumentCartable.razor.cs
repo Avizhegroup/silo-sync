@@ -418,7 +418,7 @@ public partial class DocumentCartable
             , command.Images
             , command.Variables);
 
-        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Export.ShowReport(reportPdf, command.Title);
     }
     #endregion
 }

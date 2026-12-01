@@ -1,7 +1,6 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Silo.Application.Features;
 using Silo.Base.Controllers.Base;
 
 namespace Silo.Api.Controllers.v2;

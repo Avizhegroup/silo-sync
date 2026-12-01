@@ -1,0 +1,21 @@
+@page "/report/view/{Key}"
+@inherits SiloBasePage
+@namespace Silo.Pages.Reports
+@using AReport.Blazor
+@using AReport.Services
+@using Microsoft.Extensions.Caching.Memory
+@using Silo.Application
+
+<PageTitle>@Title</PageTitle>
+
+@if (Report is null)
+{
+    <div class="alert alert-warning" style="margin:20px;">
+        گزارش یافت نشد یا منقضی شده است. لطفاً دوباره گزارش را ایجاد کنید.
+    </div>
+}
+else
+{
+    <AReport.Blazor.ReportViewer Report="Report" Height="92vh" ShowToolbar="false" Title="@Title" />
+}
+

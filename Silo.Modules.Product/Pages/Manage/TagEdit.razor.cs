@@ -173,7 +173,7 @@ public partial class TagEdit
             , command.Images
             , command.Variables);
 
-        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Export.ShowReport(reportPdf, command.Title);
     }
 
     public async Task OnFilterClear()

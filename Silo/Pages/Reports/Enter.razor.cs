@@ -1,6 +1,4 @@
-﻿using Silo.Application;
-
-namespace Silo.Pages.Product;
+﻿namespace Silo.Pages.Product;
 public partial class Enter
 {
     public bool IsLoading = true;
@@ -154,7 +152,7 @@ public partial class Enter
             , command.Images
             , command.Variables);
 
-        await Exporter.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Exporter.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }

@@ -1,10 +1,8 @@
-﻿using System.IO;
-using System.Text.Json;
+﻿using System.Text.Json;
 using Newtonsoft.Json.Linq;
 using AutoMapper;
 using Silo.Shared.Tools;
 using Silo.Shared.Components.Print;
-using Silo.Application;
 
 namespace Silo.Pages.Reports;
 public partial class EnterActions
@@ -345,7 +343,7 @@ public partial class EnterActions
             , command.Images
             , command.Variables);
 
-        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }
@@ -393,7 +391,7 @@ public partial class EnterActions
             , command.Images
             , command.Variables);
 
-        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }
@@ -586,7 +584,7 @@ public partial class EnterActions
                 , command.Images
                 , command.Variables);
 
-            await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+            await Export.ShowReport(reportPdf, command.Title);
         }
     }
     #endregion

@@ -266,7 +266,7 @@ public partial class DocumentUpload
             , command.Images
             , command.Variables);
 
-        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Export.ShowReport(reportPdf, command.Title);
     }
 
     private async Task ClearResult()

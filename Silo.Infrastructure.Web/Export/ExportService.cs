@@ -1,8 +1,10 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 namespace Silo.Infrastructure.Web;
 public partial class ExportService(IJSRuntime JSRuntime
+    , IMemoryCache Cache
     , ILogger<ExportService> Logger) : IExport
 {
     public async Task ExportAndDownload(MemoryStream stream, string fileName)
@@ -36,5 +38,22 @@ public partial class ExportService(IJSRuntime JSRuntime
         DotNetStreamReference streamRef = new(stream: stream);
 
         await JSRuntime.InvokeVoidAsync("printFileFromStream", streamRef, mimeType);
+    }
+
+    public async Task ShowReport(MemoryStream stream, string title)
+    {
+        string key = Guid.NewGuid().ToString("N");
+
+        byte[] content = stream.ToArray();
+
+        Cache.Set(ReportViewEntry.CacheKey(key)
+            , new ReportViewEntry(content, title)
+            , new MemoryCacheEntryOptions
+            {
+                Size = Math.Max(1, content.Length / 1024),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
+            });
+
+        await JSRuntime.InvokeVoidAsync("window.open", $"report/view/{key}", "_blank");
     }
 }

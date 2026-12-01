@@ -203,7 +203,7 @@ public partial class TruckCrossReport
             , command.Images
             , command.Variables);
 
-        await Exporter.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Exporter.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }
@@ -319,7 +319,7 @@ public partial class TruckCrossReport
             , command.Images
             , command.Variables);
 
-        await Export.ExportAndDownload(reportPdf, $"{command.Title}.pdf");
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }

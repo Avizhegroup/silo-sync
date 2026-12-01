@@ -28,7 +28,7 @@ public partial class Security
     public List<Get100LastActionsVm> LastActions;
     public List<GetAllDynamicFieldVm> DynamicFields = new();
     public List<ChoosableKeyValue> DynamicFieldsDto = new();
-    public List<GetAllStationsVm> Stations;
+    public List<GetAllStationsDto> Stations;
 
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public SiloAuthenticationStateProvider SiloAuth { get; set; }
@@ -92,8 +92,8 @@ public partial class Security
         Operation.GateOperationCode = (await Api.PostAsync<int>("SGetMaxInvIdByGate",
                new KeyValuePair<string, object>[] { new("gate", Operation.Gate) })).Value;
 
-        Stations = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-        , new GetAllStationsVmContext())).Value;
+        Stations = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+             , "Station/ReadAll")).Value.List;
 
         IsLoading = false;
 

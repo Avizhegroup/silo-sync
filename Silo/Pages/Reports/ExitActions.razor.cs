@@ -42,7 +42,7 @@ public partial class ExitActions
     public List<GetAllTruckCrossOperationTypesVm> OperationTypes;
     public List<GetAllTruckCrossShipmentVm> Shipments;
     public List<GetAllTruckCrossOperationDestinationsVm> OperationDestinations;
-    public List<GetAllStationsVm> Stations;
+    public List<GetAllStationsDto> Stations;
     public GetAllExitActionVm PrintData;
 
     //Action Type = 1 - Update april 2025
@@ -85,8 +85,8 @@ public partial class ExitActions
         ActionTypes = (await Api.SendAsyncObjectByUri<GetAllActionTypesVm>(HttpMethod.Get
                , "ActionType/ReadAll")).Value.List;
 
-        Stations = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-                , new GetAllStationsVmContext())).Value;
+        Stations = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+             , "Station/ReadAll")).Value.List;
 
         SearchWarehouses = Warehouses;
 

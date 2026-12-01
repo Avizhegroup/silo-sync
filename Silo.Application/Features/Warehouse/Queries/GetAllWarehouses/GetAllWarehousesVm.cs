@@ -42,6 +42,8 @@ public class GetAllWarehousesVm
     public bool AllowEditInformation { get; set; }
 
     public bool AllowEditTagValue { get; set; }
+    
+    public bool AllowTransferProductCount { get; set; }
 }
 
 [JsonSerializable(typeof(ApiResponse<List<GetAllWarehousesVm>>))]

@@ -15044,6 +15044,17 @@ namespace Silo.Shared
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to امکان انتقال مقدار تگ
+        /// </summary>
+        public static string APP_StringKeys_AllowTransferProductCount
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AllowTransferProductCount");
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to با کد، مقدار و سریال محصول.
         /// </summary>
         public static string APP_StringKeys_With_Code_Value_Product_Serial

@@ -73,7 +73,8 @@ public partial class ManageWarehouse
             AllowCancelTag = Warehouse.AllowCancelTag.ToString().ToLowerInvariant(),
             AllowRePrintTag = Warehouse.AllowRePrintTag.ToString().ToLowerInvariant(),
             AllowEditInformation = Warehouse.AllowEditInformation.ToString().ToLowerInvariant(),
-            AllowEditTagValue = Warehouse.AllowEditTagValue.ToString().ToLowerInvariant()
+            AllowEditTagValue = Warehouse.AllowEditTagValue.ToString().ToLowerInvariant(),
+            AllowTransferProductCount = Warehouse.AllowTransferProductCount.ToString().ToLowerInvariant()
         });
 
         int result = (await Api.PostAsync<int>("SSaveWarehouseWithDestinationType",
@@ -221,20 +222,33 @@ public partial class ManageWarehouse
     private void LoadEpcSettings(string? epc)
     {
         Warehouse.AllowCancelTag = false;
+
         Warehouse.AllowRePrintTag = false;
+
         Warehouse.AllowEditInformation = false;
+
         Warehouse.AllowEditTagValue = false;
+
+        Warehouse.AllowTransferProductCount = false;
 
         if (string.IsNullOrWhiteSpace(epc))
             return;
 
         using var document = JsonDocument.Parse(epc);
+
         var root = document.RootElement;
 
         Warehouse.AllowCancelTag = GetEpcBoolean(root, "AllowCancelTag");
+
         Warehouse.AllowRePrintTag = GetEpcBoolean(root, "AllowRePrintTag");
+
         Warehouse.AllowEditInformation = GetEpcBoolean(root, "AllowEditInformation");
+
         Warehouse.AllowEditTagValue = GetEpcBoolean(root, "AllowEditTagValue");
+
+        Warehouse.AllowTransferProductCount = GetEpcBoolean(root, "AllowTransferProductCount");
+
+
     }
 
     private static bool GetEpcBoolean(JsonElement root, string propertyName)

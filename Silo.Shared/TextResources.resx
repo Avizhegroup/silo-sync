@@ -4662,4 +4662,7 @@
   <data name="APP_StringKeys_TruckCrossInfo" xml:space="preserve">
     <value>اطلاعات تردد</value>
   </data>
+  <data name="APP_StringKeys_AllowTransferProductCount" xml:space="preserve">
+    <value>امکان انتقال مقدار تگ</value>
+  </data>
 </root>

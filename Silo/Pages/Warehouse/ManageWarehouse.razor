@@ -20,6 +20,8 @@
                     <TelerikCheckBox @bind-Value="Warehouse.IsActive"
                                      Enabled="@(!IsDisabled)">
                     </TelerikCheckBox>
+                    <label style="margin-right: 35px !important;">@TextResources.APP_StringKeys_AllowTransferProductCount :</label>
+                    <TelerikCheckBox @bind-Value="Warehouse.AllowTransferProductCount" />
                 </div>
                 <div class=" d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 2px !important">
                     <label style="margin-right: 20px !important; margin-left:3px !important;">@TextResources.APP_StringKeys_Field_Warehouse_Operational_Type :</label>

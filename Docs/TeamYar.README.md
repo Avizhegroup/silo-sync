@@ -1,6 +1,6 @@
 # راهنمای اتصال به وب‌سرویس سیلو (تیم‌یار)
 
-این سند برای تیمی نوشته شده که می‌خواهد سیستم خودش (مثلاً نرم‌افزار انبار یا ERP) را به سیلو وصل کند. هر شش اکشنی که در `TeamYarController` هست، همین‌جا با ورودی و خروجی‌شان توضیح داده شده. اگر چیزی مبهم بود، قبل از شروع کدنویسی با تیم سیلو هماهنگ کنید.
+این سند برای تیمی نوشته شده که می‌خواهد سیستم خودش (مثلاً نرم‌افزار انبار یا ERP) را به سیلو وصل کند. هر هشت اکشنی که در `TeamYarController` هست، همین‌جا با ورودی و خروجی‌شان توضیح داده شده. اگر چیزی مبهم بود، قبل از شروع کدنویسی با تیم سیلو هماهنگ کنید.
 
 ## فهرست
 
@@ -9,11 +9,13 @@
 3. [فیلد `commandUniqueId`](#فیلد-commanduniqueid)
 4. [اکشن‌ها](#اکشنها)
    - [SaveTag — ثبت اطلاعات سری ساخت](#۱-savetag--ثبت-اطلاعات-سری-ساخت)
-   - [VerifyLocate — تایید ثبت نهایی جابه‌جایی](#۲-verifylocate--تایید-ثبت-نهایی-جابهجایی)
-   - [SerialConsumption — ثبت مصرف سری ساخت](#۳-serialconsumption--ثبت-مصرف-سری-ساخت)
-   - [DocumentForSales — ثبت حواله فروش](#۴-documentforsales--ثبت-حواله-فروش)
-   - [RevokeTags — ابطال سری ساخت](#۵-revoketags--ابطال-سری-ساخت)
-   - [GetTagsBySerials — استعلام وضعیت سری ساخت](#۶-gettagsbyserials--استعلام-وضعیت-سری-ساخت)
+   - [UpdateTagCount — ویرایش مقادیر سری ساخت](#۲-updatetagcount--ویرایش-مقادیر-سری-ساخت)
+   - [VerifyLocate — تایید ثبت نهایی جابه‌جایی](#۳-verifylocate--تایید-ثبت-نهایی-جابهجایی)
+   - [SerialConsumption — ثبت مصرف سری ساخت](#۴-serialconsumption--ثبت-مصرف-سری-ساخت)
+   - [DocumentForSales — ثبت حواله فروش](#۵-documentforsales--ثبت-حواله-فروش)
+   - [RevokeTags — ابطال سری ساخت](#۶-revoketags--ابطال-سری-ساخت)
+   - [GetTagsBySerials — استعلام وضعیت سری ساخت](#۷-gettagsbyserials--استعلام-وضعیت-سری-ساخت)
+   - [DocumentForGeneral — ثبت اسناد عمومی](#۸-documentforgeneral--ثبت-اسناد-عمومی)
 5. [جدول وضعیت‌ها (Enum)](#جدول-وضعیتها-enum)
 6. [نکات پیاده‌سازی](#نکات-پیادهسازی)
 
@@ -53,7 +55,7 @@ POST /RfidCore/v3/TeamYar/SaveTag
 | فیلد | نوع | توضیح |
 |------|-----|-------|
 | `successful` | `bool` | نتیجه‌ی کلی درخواست |
-| `value` | بسته به اکشن | خروجی اصلی. برای ۵ اکشن اول `bool` است و برای استعلام یک شیء. |
+| `value` | بسته به اکشن | خروجی اصلی. برای همه‌ی اکشن‌ها `bool` است، به‌جز `GetTagsBySerials` که یک شیء برمی‌گرداند. |
 | `messages` | `string[]` یا `null` | پیام‌های توضیحی (مثلاً علت خطا). ممکن است `null` باشد. |
 
 کدهای HTTP که باید پوشش بدهید:
@@ -63,13 +65,15 @@ POST /RfidCore/v3/TeamYar/SaveTag
 | `200` | درخواست پردازش شد. حتماً `successful` را هم چک کنید. |
 | `400` | بدنه‌ی درخواست ایراد دارد (فیلد اجباری خالی، JSON خراب، نوع اشتباه و...) |
 | `401` | توکن ارسال نشده یا معتبر نیست |
+| `404` | اطلاعات هدف درخواست ارسالی یافت نشد |
+| `409` | درخواست تکراری است ( `commandUniqueId` قبلاً ثبت شده) |
 | `5xx` | خطای داخلی سرور. بعد از کمی صبر و با **همان `commandUniqueId`** دوباره تلاش کنید. |
 
 ---
 
 ## فیلد `commandUniqueId`
 
-ورودی تمام اکشن‌ها به‌جز `GetTagsBySerials` این فیلد را دارند و **اجباری** است.
+ورودی تمام اکشن‌ها به‌جز `GetTagsBySerials` و `UpdateTagCount` این فیلد را دارند و **اجباری** است.
 
 این یک شناسه‌ی یکتا برای هر درخواست است که شما می‌سازید (مثلاً یک GUID). کارش این است که اگر به هر دلیلی (قطع شدن اینترنت، timeout و...) مطمئن نشدید درخواست ثبت شده یا نه، بتوانید همان درخواست را دوباره بفرستید و سند دوبار ثبت نشود.
 
@@ -83,7 +87,7 @@ POST /RfidCore/v3/TeamYar/SaveTag
 
 ## اکشن‌ها
 
-### ۱. SaveTag — ثبت اطلاعات سری ساخت
+### ۱. SaveTag — ثبت/ ویرایش اطلاعات سری ساخت
 
 ```
 POST /RfidCore/v3/TeamYar/SaveTag
@@ -111,7 +115,8 @@ POST /RfidCore/v3/TeamYar/SaveTag
 | `originalCount` | decimal | | مقدار اصلی |
 | `subCount` | decimal | | مقدار فرعی |
 | `date` | string | | تاریخ، مثلاً `1405/07/01` |
-| `unit` | string | | واحد |
+| `unitForOriginalCount` | string | | واحد مقدار اصلی |
+| `unitForSubCount` | string | | واحد مقدار فرعی |
 | `printData` | آرایه‌ای از `{ title, value }` | | فیلدهای اضافه که باید روی برچسب چاپ شوند. هر کدام `title` و `value` اجباری دارند. |
 
 **نمونه درخواست**
@@ -130,7 +135,8 @@ POST /RfidCore/v3/TeamYar/SaveTag
       "date": "1405/07/01",
       "warehouseCode": "W-1",
       "productTypeCode": "T-02",
-      "unit": "عدد",
+      "unitForOriginalCount": "کارتن",
+      "unitForSubCount": "عدد",
       "printData": [
         { "title": "تاریخ انقضا", "value": "1407/07/01" },
         { "title": "شماره پروانه", "value": "88231" }
@@ -154,7 +160,59 @@ POST /RfidCore/v3/TeamYar/SaveTag
 
 ---
 
-### ۲. VerifyLocate — تایید ثبت نهایی جابه‌جایی
+### ۲. UpdateTagCount — ویرایش مقادیر سری ساخت
+
+```
+POST /RfidCore/v3/TeamYar/UpdateTagCount
+```
+
+با این اکشن مقدار اصلی یا فرعی و واحدهای سری ساخت را ویرایش کنید. برای هر سری ساخت، فقط فیلدهایی را که تغییر کرده‌اند ارسال کنید؛ فیلدهای بدون تغییر را `null` بفرستید.
+
+**ورودی**
+
+| فیلد | نوع | اجباری | توضیح |
+|------|-----|:------:|-------|
+| `list` | آرایه‌ای از `UpdateTagCountDto` | ✔ | فهرست سری‌ساخت‌هایی که باید ویرایش شوند |
+
+هر عضو `list` (`UpdateTagCountDto`):
+
+| فیلد | نوع | اجباری | توضیح |
+|------|-----|:------:|-------|
+| `productSerial` | string | ✔ | سری ساخت |
+| `originalCount` | decimal یا `null` | | مقدار اصلی جدید؛ اگر تغییر نکرده، `null` بفرستید |
+| `subCount` | decimal یا `null` | | مقدار فرعی جدید؛ اگر تغییر نکرده، `null` بفرستید |
+| `unitForOriginalCount` | string یا `null` | | واحد جدید مقدار اصلی؛ اگر تغییر نکرده، `null` بفرستید |
+| `unitForSubCount` | string یا `null` | | واحد جدید مقدار فرعی؛ اگر تغییر نکرده، `null` بفرستید |
+
+**نمونه درخواست**
+
+```json
+{
+  "list": [
+    {
+      "productSerial": "3852489025529",
+      "originalCount": 120,
+      "subCount": 10,
+      "unitForOriginalCount": "کارتن",
+      "unitForSubCount": "عدد"
+    }
+  ]
+}
+```
+
+**خروجی**
+
+```json
+{
+  "successful": true,
+  "value": true,
+  "messages": null
+}
+```
+
+---
+
+### ۳. VerifyLocate — تایید ثبت نهایی جابه‌جایی
 
 ```
 POST /RfidCore/v3/TeamYar/VerifyLocate
@@ -196,7 +254,7 @@ POST /RfidCore/v3/TeamYar/VerifyLocate
 
 ---
 
-### ۳. SerialConsumption — ثبت مصرف سری ساخت
+### ۴. SerialConsumption — ثبت مصرف سری ساخت
 
 ```
 POST /RfidCore/v3/TeamYar/SerialConsumption
@@ -236,13 +294,13 @@ POST /RfidCore/v3/TeamYar/SerialConsumption
 
 ---
 
-### ۴. DocumentForSales — ثبت حواله فروش
+### ۵. DocumentForSales — ثبت حواله فروش
 
 ```
 POST /RfidCore/v3/TeamYar/DocumentForSales
 ```
 
-برای ثبت، ویرایش یا ابطال حواله‌های فروش. نوع عملیات با فیلد `opType` مشخص می‌شود و می‌توانید چند حواله را در یک درخواست بفرستید.
+برای ثبت، ویرایش یا ابطال حواله‌های فروش. نوع عملیات با فیلد `opType` مشخص می‌شود و می‌توانید چند حواله را در یک درخواست بفرستید. اقلام هر حواله در `items` می‌آید.
 
 **ورودی**
 
@@ -257,9 +315,18 @@ POST /RfidCore/v3/TeamYar/DocumentForSales
 |------|-----|:------:|-------|
 | `documentCode` | string | ✔ | کد سند |
 | `date` | string | ✔ | تاریخ، مثلاً `1405/07/10` |
-| `opType` | int | ✔ | نوع عملیات: `1` ذخیره، `2` بروزرسانی، `3` ابطال ([جدول](#optype-حواله-فروش)) |
-| `refSalesCode` | string | | کد سند مرجع فروش |
+| `opType` | int | ✔ | نوع عملیات: `1` ذخیره، `2` بروزرسانی، `3` ابطال ([جدول](#optype-اسناد)) |
+| `refCode` | string | | کد سند مرجع |
 | `customer` | string | | مشتری |
+| `items` | آرایه‌ای از `SaleItem` | | اقلام حواله. برای ثبت و ویرایش حواله حتماً بفرستید. |
+
+هر عضو `items` (`SaleItem`):
+
+| فیلد | نوع | اجباری | توضیح |
+|------|-----|:------:|-------|
+| `productCode` | string | ✔ | کد کالا |
+| `count` | decimal | ✔ | مقدار |
+| `unit` | string | | واحد |
 
 **نمونه درخواست**
 
@@ -269,10 +336,14 @@ POST /RfidCore/v3/TeamYar/DocumentForSales
   "documents": [
     {
       "documentCode": "SAL-3042",
-      "refSalesCode": "INV-9921",
+      "refCode": "INV-9921",
       "customer": "داروخانه مرکزی",
       "date": "1405/07/10",
-      "opType": 1
+      "opType": 1,
+      "items": [
+        { "productCode": "P-1001", "count": 50, "unit": "کارتن" },
+        { "productCode": "P-1002", "count": 12.5, "unit": "عدد" }
+      ]
     }
   ]
 }
@@ -290,7 +361,7 @@ POST /RfidCore/v3/TeamYar/DocumentForSales
 
 ---
 
-### ۵. RevokeTags — ابطال سری ساخت
+### ۶. RevokeTags — ابطال سری ساخت
 
 ```
 POST /RfidCore/v3/TeamYar/RevokeTags
@@ -330,7 +401,7 @@ POST /RfidCore/v3/TeamYar/RevokeTags
 
 ---
 
-### ۶. GetTagsBySerials — استعلام وضعیت سری ساخت
+### ۷. GetTagsBySerials — استعلام وضعیت سری ساخت
 
 ```
 POST /RfidCore/v3/TeamYar/GetTagsBySerials
@@ -392,6 +463,82 @@ POST /RfidCore/v3/TeamYar/GetTagsBySerials
 
 ---
 
+### ۸. DocumentForGeneral — ثبت اسناد عمومی
+
+```
+POST /RfidCore/v3/TeamYar/DocumentForGeneral
+```
+
+برای اسنادی که حواله‌ی فروش نیستند و بین دو انبار جابه‌جایی دارند (انبار مبدأ و مقصد). مثل حواله‌ی فروش، می‌توانید چند سند را در یک درخواست بفرستید و نوع عملیات را با `opType` مشخص کنید.
+
+**ورودی**
+
+| فیلد | نوع | اجباری | توضیح |
+|------|-----|:------:|-------|
+| `commandUniqueId` | string | ✔ | [شناسه‌ی یکتای درخواست](#فیلد-commanduniqueid) |
+| `list` | آرایه‌ای از `GeneralDocument` | ✔ | فهرست اسناد |
+
+هر عضو `list` (`GeneralDocument`):
+
+| فیلد | نوع | اجباری | توضیح |
+|------|-----|:------:|-------|
+| `documentCode` | string | ✔ | کد سند |
+| `date` | string | ✔ | تاریخ، مثلاً `1405/07/12` |
+| `originWarehouseCode` | string | ✔ | کد انبار مبدأ |
+| `destinationWarehouseCode` | string | ✔ | کد انبار مقصد |
+| `documentType` | int | ✔ | نوع سند (مقادیر در جدول انواع سند) |
+| `opType` | int | ✔ | نوع عملیات: `1` ذخیره، `2` بروزرسانی، `3` ابطال ([جدول](#optype-اسناد)) |
+| `items` | آرایه‌ای از `GeneralItem` | | اقلام سند. برای ثبت و ویرایش حتماً بفرستید. |
+
+هر عضو `items` (`GeneralItem`):
+
+| فیلد | نوع | اجباری | توضیح |
+|------|-----|:------:|-------|
+| `productCode` | string | ✔ | کد کالا |
+| `count` | decimal | ✔ | مقدار |
+| `unit` | string | | واحد |
+
+**انواع سند**
+
+| نوع سند | مقدار `documentType` |
+|----------|:--------------------:|
+| رسید خرید | `1` |
+| حواله انتقال | `36` |
+| حواله مصرف مرکز | `4` |
+
+**نمونه درخواست**
+
+```json
+{
+  "commandUniqueId": "7d3a9b52-1c48-4e07-a6f3-2b9e5d8c0a17",
+  "list": [
+    {
+      "documentCode": "GEN-2210",
+      "date": "1405/07/12",
+      "originWarehouseCode": "W-1",
+      "destinationWarehouseCode": "W-2",
+      "documentType": 3,
+      "opType": 1,
+      "items": [
+        { "productCode": "P-1001", "count": 30, "unit": "کارتن" }
+      ]
+    }
+  ]
+}
+```
+
+**خروجی**
+
+```json
+{
+  "successful": true,
+  "value": true,
+  "messages": null
+}
+```
+
+---
+
 ## جدول وضعیت‌ها (Enum)
 
 ### وضعیت برچسب
@@ -406,9 +553,9 @@ POST /RfidCore/v3/TeamYar/GetTagsBySerials
 | 4 | `Revoked` | باطل شده |
 | 5 | `Exited` | خارج شده |
 
-### opType حواله فروش
+### opType اسناد
 
-(فیلد `opType` در `DocumentForSales`)
+(فیلد `opType` در `DocumentForSales` و `DocumentForGeneral`)
 
 | مقدار | نام | معنی |
 |:-----:|-----|------|

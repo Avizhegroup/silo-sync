@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using Microsoft.Extensions.Logging;
 using Silo.Application.Contracts;
 using Silo.Shared.Tools;
@@ -59,29 +59,78 @@ public class SendChatMessageHandler(
             };
         }
 
+        // SiloAiClient reports any non-success response as a result carrying only StatusCode (no
+        // conversation id, no text). Treating that like a normal answer used to overwrite the saved
+        // conversation id with Guid.Empty and store an empty reply, which broke the conversation
+        // for every following message. A failed turn must leave the stored session untouched.
+        if (result.StatusCode is not null)
+        {
+            logger.LogWarning(
+                "Silo AI returned {StatusCode} for user {UserId}, sessionId {SessionId}",
+                (int)result.StatusCode, request.UserId, request.SessionId);
+
+            return new SendChatMessageVm
+            {
+                ResponseText = FallbackErrorMessage,
+                SessionId = request.SessionId
+            };
+        }
+
         var priceUsage = result.PriceUsage;
+
+        var hasChart = AiCommandTools.TryExtractChartBlock(
+            result.ResponseText ?? string.Empty,
+            out var cleanResponseText,
+            out var chartType,
+            out var chartQuery);
 
         var sqlCommands = new List<string>();
 
-        var cleanResponseText = AiCommandTools.StripSqlBlocks(result.ResponseText ?? string.Empty, sqlCommands);
+        cleanResponseText = AiCommandTools.StripSqlBlocks(cleanResponseText, sqlCommands);
 
         var configCommands = new List<string>();
 
-        cleanResponseText = AiCommandTools.StripConfigBlocks(cleanResponseText,configCommands);
+        cleanResponseText = AiCommandTools.StripConfigBlocks(
+            cleanResponseText,
+            configCommands);
+
+        AiReportCommandType? reportType = hasChart ? chartType : null;
 
         var sqlResults = new List<List<object>>();
 
-        if (sqlCommands.Count > 0)
+        if (hasChart)
         {
             try
             {
-                var data = DataTableTools.DataTableToObjects(dataAccess.SqlDataAdapter(sqlCommands[0]));
+                var data = DataTableTools.DataTableToObjects(
+                    dataAccess.SqlDataAdapter(chartQuery));
 
                 sqlResults.Add(data);
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "Failed to execute SQL command from AI response for user {UserId}", request.UserId);
+                logger.LogWarning(
+                    ex,
+                    "Failed to execute chart SQL command from AI response for user {UserId}",
+                    request.UserId);
+            }
+        }
+
+        else if (sqlCommands.Count > 0)
+        {
+            try
+            {
+                var data = DataTableTools.DataTableToObjects(
+                    dataAccess.SqlDataAdapter(sqlCommands[0]));
+
+                sqlResults.Add(data);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Failed to execute SQL command from AI response for user {UserId}",
+                    request.UserId);
             }
         }
 
@@ -179,7 +228,8 @@ public class SendChatMessageHandler(
             ResponseText = cleanResponseText,
             SessionId = sessionId,
             SqlCommandsResults = sqlResults,
-            QueryId = aiQuery?.Id
+            QueryId = aiQuery?.Id,
+            ReportType = reportType
         };
     }
 }

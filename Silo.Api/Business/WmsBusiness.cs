@@ -4702,7 +4702,7 @@ FROM            tbl_Tags RIGHT OUTER JOIN
                          tbl_ProductType ON tbl_Products.ProductType = tbl_ProductType.ProductTypeCode LEFT OUTER JOIN
                          tbl_ProductStatus ON tbl_Products.ProductStatus = tbl_ProductStatus.ProductStatusCode ON tbl_Print.ProductCode = tbl_Products.ProductCode   
 WHERE        (tbl_Print.PrintActionId = @PrintActionId)
-ORDER BY tbl_Print.ProductSerial
+ORDER BY tbl_Print.Id
 ";
         dtProductInfo = dataAccess.SqlDataAdapter(command,
             new KeyValuePair<string, object>("PrintActionId", PrintActionId));
@@ -8618,13 +8618,13 @@ ORDER BY MovementActionDate, MovementActionTime
         search.Group = "-1";
         search.TechnicalCode = "-1";
 
-        return SSearchInventoryTags(search, true);
+        return SSearchInventoryTagsForWeb(search, true);
     }
 
     public DataTable SSearchInventoryTags(InventoryRequest search)
-        => SSearchInventoryTags(search, false);
+        => SSearchInventoryTagsForWeb(search, false);
 
-    private DataTable SSearchInventoryTags(InventoryRequest search, bool onlyUnregistered)
+    public DataTable SSearchInventoryTagsForWeb(InventoryRequest search, bool onlyUnregistered)
     {
         string whereStringSubQuery = onlyUnregistered ? " tbl_Tags.TagEpc IS NULL " : "";
 
@@ -17738,7 +17738,25 @@ WHERE        (fld_TUTParentSerial = N'{NextUnitLevelSerial}'))         where (fl
         return true;
     }
 
+    public string GetLatestNextlevelProductUnitbyEpc(string epc)
+    {
+        string command = $"""
+                        SELECT TOP (1) fld_TUTSerial
+            FROM   tbl_TagsUnitTree
+            WHERE (fld_TUTEPC = N'{epc}')
+            """;
 
+        var dataRow = dataAccess.SqlDataAdapter(command);
+
+        if (dataRow != null && dataRow.Rows.Count > 0)
+        {
+            return dataRow.Rows[0].ItemArray[0].ToString();
+        }
+        else
+        {
+            return "";
+        }
+    }
 
     public bool SIdentifyPallets
 (
@@ -18235,7 +18253,7 @@ FROM            tbl_Destination";
 
         var result = int.Parse(dataAccess.SqlDataReaders(command)[0].Value.ToString());
         if (result != 0)
-            return result + 1;
+            return result ;
         return 1;
     }
     /// <summary>
@@ -28946,6 +28964,36 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
                 }
 
             }
+            else if (item.OpType == AndroidSyncOpTypes.EditOffline) 
+            {
+                foreach (var inv in item.Data)
+                {
+                    var dict = inv.ToObject<Dictionary<string, object>>();
+
+                    var serial = dict["Serial"]?.ToString() ?? "";
+                    var productCode = dict["productCode"]?.ToString() ?? "";
+                    var line = dict["Line"]?.ToString() ?? "";
+                    var shift = dict["Shift"]?.ToString() ?? "";
+                    var tagZone = dict["TagZone"]?.ToString() ?? "";
+                    var refCode = dict["RefCode"]?.ToString() ?? "";
+                    var properties = dict["Properties"]?.ToString() ?? "";
+                    var desc = dict["Desc"]?.ToString() ?? "";
+                    var userToken = dict["UserToken"]?.ToString() ?? "";
+                    var FormAccessType = dict["FormAccessType"]?.ToString() ?? "";
+
+                    SEditProductInformation(serial
+                        , productCode
+                        , line
+                        , shift
+                        , tagZone
+                        , refCode
+                        , desc
+                        , properties
+                        , userToken
+                        , FormAccessType);
+                }
+                
+            }
         }
 
         return true;
@@ -29095,7 +29143,7 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
         , string userToken
         , string FormAccessType)
     {
-        if (FormAccessType.Equals("1"))
+        if (FormAccessType==null || FormAccessType.Equals("1"))
         {
             var tagRow = dataAccess.SqlDataAdapter(
                 "SELECT TagInDestinationId, ProductSerial FROM tbl_Tags WHERE ProductSerial = @serial",
@@ -29232,5 +29280,12 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
                                .FirstOrDefault(p => p.ProductSerial == serial && p.SoftDelete == 1);
 
         return mapper.Map<PrintReportVm>(result);
+    }
+
+    public bool STeamYar()
+    {
+        var secs = apiContext.StructuredExternalConnections.Where(p => p.Status == 1);
+
+
     }
 }

@@ -81,6 +81,7 @@ public partial class WmsApiContext(IConfiguration configuration
     public DbSet<TextResource> TextResources { get; set; }
     public DbSet<AiGeneratedQueries> AiGeneratedQueries { get; set; }
     public DbSet<DashboardItems> DashboardItems { get; set; }
+    public DbSet<StructuredExternalConnection> StructuredExternalConnections { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

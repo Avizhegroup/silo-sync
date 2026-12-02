@@ -33,7 +33,7 @@ public class CreateNewActionTypeHandler(WmsApiContext context, IMapper mapper)
 
         actionType.ChangeTagLocation = request.ChangeTagLocation;
 
-        actionType.ActionTypeKind = request.ActionTypeKind.ToString();
+        actionType.ActionTypeKind = (int)request.ActionTypeKind;
 
         if (request.Id.HasNoValue())
         {

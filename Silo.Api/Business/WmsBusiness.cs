@@ -29317,6 +29317,6 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
     {
         var secs = apiContext.StructuredExternalConnections.Where(p => p.Status == 1);
 
-
+        return false;
     }
 }

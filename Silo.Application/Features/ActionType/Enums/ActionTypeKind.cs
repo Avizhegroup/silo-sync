@@ -2,6 +2,6 @@
 
 public enum ActionTypeKindEnum
 {
-    Movement,
-    Register
+    Movement = 1,
+    Register = 2
 }

@@ -480,6 +480,12 @@ public partial class WmsApiContext(IConfiguration configuration
             .HasIndex(p => new { p.UserId, p.MenuLinkId })
             .IsUnique();
 
+        modelBuilder.Entity<DynamicField>()
+           .HasOne(p => p.ProductTypeEntity)
+           .WithMany(p => p.DynamicFields)
+           .HasForeignKey(p => p.ProductType)
+           .HasPrincipalKey(p => p.Code);
+
         base.OnModelCreating(modelBuilder);
     }
 }

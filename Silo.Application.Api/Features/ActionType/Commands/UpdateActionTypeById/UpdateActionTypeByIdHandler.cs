@@ -35,7 +35,7 @@ public class UpdateActionTypeByIdHandler(WmsApiContext context, IMapper mapper)
 
         actionType.ChangeTagLocation = request.ChangeTagLocation;
 
-        actionType.ActionTypeKind = request.ActionTypeKind.ToString();
+        actionType.ActionTypeKind = (int)request.ActionTypeKind;
 
         actionType.ActiveControls = JsonConvert.SerializeObject(activeControlsDict);
 

@@ -23,7 +23,7 @@ public partial class AddDynamicField
     public List<FieldTypeVm> TrafficFieldTypes { get; set; } = new();
     public DynamicFieldUiType? SelectedUiFieldType { get; set; }
     public DynamicFieldType? SelectedOperationFieldType { get; set; }
-    public DynamicFieldType? SelectedTrafficFieldType { get; set; }
+    public DynamicFieldType? SelectedTruckCrossFieldType { get; set; }
 
 
     [Inject] public RfidConnectApi Api { get; set; }
@@ -143,7 +143,7 @@ public partial class AddDynamicField
 
         SelectedOperationFieldType = null;
 
-        SelectedTrafficFieldType = null;
+        SelectedTruckCrossFieldType = null;
 
         DynamicFields = new();
 
@@ -313,7 +313,7 @@ public partial class AddDynamicField
     {
         if (SelectedUiFieldType == DynamicFieldUiType.OperationInfo)
         {
-            SelectedTrafficFieldType = null;
+            SelectedTruckCrossFieldType = null;
 
             if (DynamicField.FieldType != DynamicFieldType.HeaderData &&
                 DynamicField.FieldType != DynamicFieldType.ItemData &&
@@ -332,7 +332,7 @@ public partial class AddDynamicField
                 DynamicField.FieldType != DynamicFieldType.TruckCrossEnter &&
                 DynamicField.FieldType != DynamicFieldType.TruckCrossExit)
             {
-                SelectedTrafficFieldType = null;
+                SelectedTruckCrossFieldType = null;
 
                 DynamicField.FieldType = null;
 
@@ -340,14 +340,14 @@ public partial class AddDynamicField
             }
             else
             {
-                SelectedTrafficFieldType = DynamicField.FieldType;
+                SelectedTruckCrossFieldType = DynamicField.FieldType;
             }
         }
         else
         {
             SelectedOperationFieldType = null;
 
-            SelectedTrafficFieldType = null;
+            SelectedTruckCrossFieldType = null;
 
             DynamicField.FieldType = SelectedUiFieldType switch
             {
@@ -399,33 +399,33 @@ public partial class AddDynamicField
             case DynamicFieldType.OperationInfo:
                 SelectedUiFieldType = DynamicFieldUiType.OperationInfo;
                 SelectedOperationFieldType = DynamicField.FieldType;
-                SelectedTrafficFieldType = null;
+                SelectedTruckCrossFieldType = null;
                 break;
 
             case DynamicFieldType.ProductField:
                 SelectedUiFieldType = DynamicFieldUiType.ProductField;
                 SelectedOperationFieldType = null;
-                SelectedTrafficFieldType = null;
+                SelectedTruckCrossFieldType = null;
                 break;
 
             case DynamicFieldType.TruckCrossPresent:
             case DynamicFieldType.TruckCrossEnter:
             case DynamicFieldType.TruckCrossExit:
                 SelectedUiFieldType = DynamicFieldUiType.TrafficInfo;
-                SelectedTrafficFieldType = DynamicField.FieldType;
+                SelectedTruckCrossFieldType = DynamicField.FieldType;
                 SelectedOperationFieldType = null;
                 break;
 
             case DynamicFieldType.ProductSerialInfo:
                 SelectedUiFieldType = DynamicFieldUiType.ProductSerialInfo;
                 SelectedOperationFieldType = null;
-                SelectedTrafficFieldType = null;
+                SelectedTruckCrossFieldType = null;
                 break;
 
             default:
                 SelectedUiFieldType = null;
                 SelectedOperationFieldType = null;
-                SelectedTrafficFieldType = null;
+                SelectedTruckCrossFieldType = null;
                 break;
         }
     }
@@ -472,13 +472,13 @@ public partial class AddDynamicField
 
     private void OnTrafficFieldTypeChanged()
     {
-        DynamicField.FieldType = SelectedTrafficFieldType;
+        DynamicField.FieldType = SelectedTruckCrossFieldType;
 
         DynamicField.SectionId = null;
 
         RebuildParentFields();
     }
 
-    private string? ProductTypeTitle => Types?.FirstOrDefault(x =>  Convert.ToString(x.Code) == DynamicField.ProductType)?.Title;
+    private string? ProductTypeTitle => Types?.FirstOrDefault(x =>  (x.Code) == DynamicField.ProductType)?.Title;
     #endregion
 }

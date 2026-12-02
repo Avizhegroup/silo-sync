@@ -14,5 +14,5 @@ public class WarehouseDto
     public string Epc { get; set; }
     public string Coordinates { get; set; }
     public string? DestinationTypeCode { get; set; }
-    public string? ActionTypeKind { get; set; }
+    public int? ActionTypeKind { get; set; }
 }

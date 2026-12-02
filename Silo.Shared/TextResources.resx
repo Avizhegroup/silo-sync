@@ -4665,4 +4665,7 @@
   <data name="APP_StringKeys_AllowTransferProductCount" xml:space="preserve">
     <value>امکان انتقال مقدار تگ</value>
   </data>
+  <data name="APP_StringKeys_ActionTypeKind" xml:space="preserve">
+    <value>جنس عملیات</value>
+  </data>
 </root>

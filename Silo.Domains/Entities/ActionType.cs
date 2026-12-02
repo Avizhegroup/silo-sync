@@ -39,7 +39,7 @@ public class ActionType
     public string? ProductType { get; set; }
 
     [Column("fld_ActionTypeKind")]
-    public string? ActionTypeKind { get; set; } 
+    public int? ActionTypeKind { get; set; } 
 
 
     public ICollection<TruckCrossCause> EnterTruckCrossCauses { get; set; }

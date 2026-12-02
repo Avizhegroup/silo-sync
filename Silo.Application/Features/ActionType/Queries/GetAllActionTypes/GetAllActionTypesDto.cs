@@ -37,6 +37,6 @@ public class GetAllActionTypesDto
 
     public string? ProductType { get; set; }
     public int? ChangeTagLocation { get; set; }
-    public string? ActionTypeKind { get; set; }
+    public int? ActionTypeKind { get; set; }
 
 }

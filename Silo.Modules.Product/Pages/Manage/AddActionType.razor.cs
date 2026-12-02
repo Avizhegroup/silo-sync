@@ -80,6 +80,28 @@ public partial class AddActionType
 
     public async Task OnValidSubmit(EditContext context)
     {
+
+        if (Request.ActionTypeKind == ActionTypeKindEnum.Register)
+        {
+            if (Request.ChoosenToWarehouseTypes.Count == 0)
+            {
+                Notification.Show("انتخاب نوع انبار مقصد الزامی است.", "error");
+                return;
+            }
+        }
+        else if (Request.ActionTypeKind == ActionTypeKindEnum.Movement)
+        {
+            if (Request.ChoosenFromWarehouseTypes.Count == 0 ||
+                Request.ChoosenToWarehouseTypes.Count == 0)
+            {
+                Notification.Show(
+                    "انتخاب نوع انبار مبدأ و مقصد الزامی است.",
+                    "error");
+
+                return;
+            }
+        }
+
         IsLoading = true;
 
         BuildActiveControlsJson();
@@ -160,8 +182,11 @@ public partial class AddActionType
             IsCodeReadOnly = true;
         }
 
-        Request.ActionTypeKind = Enum.TryParse<ActionTypeKindEnum>(actiontype.ActionTypeKind, true,out var actionTypeKind)? actionTypeKind : ActionTypeKindEnum.Movement;
-
+        Request.ActionTypeKind = Enum.IsDefined(
+            typeof(ActionTypeKindEnum),
+            actiontype.ActionTypeKind)
+                ? (ActionTypeKindEnum)actiontype.ActionTypeKind
+                : ActionTypeKindEnum.Movement;
         IsChangeTagLocation = actiontype.ChangeTagLocation == 1;
 
         if (Request.ActionTypeKind == ActionTypeKindEnum.Movement && !string.IsNullOrWhiteSpace(actiontype.From))

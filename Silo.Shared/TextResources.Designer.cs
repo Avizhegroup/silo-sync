@@ -16655,6 +16655,17 @@ namespace Silo.Shared
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to جنس عملیات
+        /// </summary>
+        public static string APP_StringKeys_ActionTypeKind
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_ActionTypeKind");
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to مقدار فیلد {0} باید برابر با فیلد {1} باشد.
         /// </summary>
         public static string APP_StringKeys_Validation_Compare_Equals

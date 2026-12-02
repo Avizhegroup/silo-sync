@@ -68,6 +68,7 @@
   </Folder>
   <Folder Name="/Solution Items/Docs/" />
   <Folder Name="/Solution Items/Docs/3rd Party API/">
+    <File Path="Docs/teamyar-docs.md" />
     <File Path="Docs/TeamYar.README.md" />
   </Folder>
   <Folder Name="/Solution Items/Docs/AI/">

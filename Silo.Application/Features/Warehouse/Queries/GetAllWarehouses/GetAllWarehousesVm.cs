@@ -17,7 +17,7 @@ public class GetAllWarehousesVm
     /// Destination Type
     /// </summary>
     [JsonPropertyName("OperationalType")]
-    public DestinationOperationalType OperationalType { get; set; } = DestinationOperationalType.NotSpecified;
+    public int OperationalType { get; set; } = -1;
 
     [JsonPropertyName("InventoryType")]
     public DestinationInventoryType InventoryType { get; set; } = DestinationInventoryType.NotSpecified;
@@ -49,17 +49,6 @@ public class GetAllWarehousesVm
 [JsonSerializable(typeof(ApiResponse<List<GetAllWarehousesVm>>))]
 public partial class GetAllWarehousesVmContext : JsonSerializerContext
 {
-}
-
-public enum DestinationOperationalType
-{
-    NotSpecified = -1,
-    Quarentine = 0,
-    Product = 1,
-    Sales = 3,
-    Material = 4,
-    Waste = 5,
-    Loading = 2
 }
 
 public enum DestinationInventoryType

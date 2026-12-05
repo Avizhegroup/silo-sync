@@ -471,7 +471,7 @@ public interface IWmsBusiness
     DataTable SSearchOtherDeviceUHFLog(string UserToken);
     DataTable SSearchProductForLocate(List<ReportFilter> reportFilters);
     List<WarehouseDto> SSearchWarehouses(string code);
-    DataTable SSearchZone(string productCode, int minCap, int maxCap, string zoneCode, string location, DestinationOperationalType warehouseType, bool zoneCodeLike = false);
+    DataTable SSearchZone(string productCode, int minCap, int maxCap, string zoneCode, string location, int warehouseType, bool zoneCodeLike = false);
     DataTable SSearchZoneByCodes(string[] codes);
     DataTable SSearchZoneProducts(string zoneCode, string desticationCode);
     DataTable SSearchZones(string productCode, int minCap, int maxCap, string zoneCode, string RegCode, string ProductSerial, string ZoneLayer);

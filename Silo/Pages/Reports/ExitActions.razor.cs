@@ -1259,7 +1259,7 @@ public partial class ExitActions
                     continue;
                 }
 
-                var warehouses = Warehouses.Where(p => p.OperationalType == Enum.Parse<DestinationOperationalType>(warehouseType))
+                var warehouses = Warehouses.Where(p => p.OperationalType == Convert.ToInt32(warehouseType))
                                            .ToList();
 
                 foreach (var warehouse in warehouses)

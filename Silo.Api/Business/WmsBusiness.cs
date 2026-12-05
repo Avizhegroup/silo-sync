@@ -15210,7 +15210,7 @@ WHERE        (ProductCode = '" + code + "') AND (TagRegisterShamsiUnixDate LIKE 
          , int maxCap
          , string zoneCode
          , string location
-         , DestinationOperationalType warehouseType
+         , int warehouseType
          , bool zoneCodeLike = false)
     {
         logger.LogInformation("SSearchZone" + Environment.NewLine
@@ -15293,11 +15293,11 @@ LEFT JOIN tbl_Destination ON tbl_Destination.DestinationCode = tbl_Zones.ZoneSto
             whereString += $" tbl_Zones.ZoneStoreCode = N'{location}' ";
         }
 
-        if (warehouseType != DestinationOperationalType.NotSpecified)
+        if (warehouseType != -1)
         {
             if (!string.IsNullOrEmpty(whereString))
                 whereString += " AND ";
-            whereString += $" tbl_Zones.DestinationDesc = N'{(int)warehouseType}' ";
+            whereString += $" tbl_Zones.DestinationDesc = N'{warehouseType}' ";
         }
 
         if (!string.IsNullOrEmpty(whereString))

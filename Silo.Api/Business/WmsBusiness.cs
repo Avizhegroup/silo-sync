@@ -37,6 +37,7 @@ public class WmsBusiness : ProjectBusiness, IWmsBusiness
     private readonly SmsHttpClient smsClient;
     private readonly SaveProductCommandEnabilityCheck saveProductsEnability;
     private readonly ProductBusiness productBusiness;
+    private readonly TeamYarApiHttpClient teamYarClient;
     public WmsBusiness(ILogger<WmsBusiness> logger
         , IDataAccess dataAccess
         , IConfiguration configuration
@@ -47,7 +48,8 @@ public class WmsBusiness : ProjectBusiness, IWmsBusiness
         , IHttpContextAccessor httpContextAccessor
         , SmsHttpClient smsClient
         , IOptions<SaveProductCommandEnabilityCheck> saveProductsOptions
-        , ProductBusiness productBusiness) : base(dataAccess, logger, httpContextAccessor)
+        , ProductBusiness productBusiness
+        , TeamYarApiHttpClient teamYarClient) : base(dataAccess, logger, httpContextAccessor)
     {
         this.logger = logger;
         this.dataAccess = dataAccess;
@@ -59,6 +61,7 @@ public class WmsBusiness : ProjectBusiness, IWmsBusiness
         this.smsClient = smsClient;
         this.saveProductsEnability = saveProductsOptions.Value;
         this.productBusiness = productBusiness;
+        this.teamYarClient = teamYarClient;
     }
 
     #region Store
@@ -11104,6 +11107,7 @@ ORDER BY
                         }
                         else
                         {
+                            SaveTeamYarTagRegisteredSec(productSerial, tagEpc, username);
                         }
                     }
                 }
@@ -11178,6 +11182,15 @@ ORDER BY
                     ChangePlacementOrderStatus();
 
                     SetProductGuarantees();
+
+                    SaveTeamYarMovementSec(actionTypeStr
+                        , actionId
+                        , ActionSourceLocation
+                        , ActionDestinationLocation
+                        , GateCode
+                        , ActionUser
+                        , MovementActionDocumentId
+                        , _listGateResult.Select(g => g.ProductSerial));
 
                     return true;
                 }
@@ -11615,6 +11628,15 @@ WHERE        (tbl_UHF_ReaderLog.fld_InventoryId = @LogGateActionId)   AND (tbl_U
                     Task.Run(() => UpdateUhfReaderLog(actionId));
 
                     SInsertStationSyncDataLog(GateCode, DateTime.Now);
+
+                    SaveTeamYarMovementSec(actionTypeStr
+                        , actionId
+                        , ActionSourceLocation
+                        , ActionDestinationLocation
+                        , GateCode
+                        , ActionUser
+                        , MovementActionDocumentId
+                        , _listProductSerials.Split(',').Select(s => s.Trim().Trim('\'')));
 
                     return true;
                 }
@@ -22293,6 +22315,9 @@ FROM            tbl_Tags LEFT OUTER JOIN
                              $"action result Tags: {resultTags}");
 
         #endregion
+
+        SaveTeamYarQcResultSec(inspect, elements);
+
         return true;
     }
 
@@ -29282,10 +29307,333 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
         return mapper.Map<PrintReportVm>(result);
     }
 
-    //public bool STeamYar()
-    //{
-    //    var secs = apiContext.StructuredExternalConnections.Where(p => p.Status == 1);
+    #region TeamYar
 
+    /// <summary>
+    /// Sends the pending TeamYar messages (SEC records with status 1) to TeamYar and saves its answer in the record.
+    /// Only HTTP 200 (or 409, which TeamYar uses for a message it already has) makes the status 2. Any other answer or
+    /// error leaves the status untouched, whatever the cause, so the message is sent again in the next run.
+    /// The later messages of a serial wait for its earlier message, so the order of events is kept.
+    /// </summary>
+    public bool STeamYar()
+    {
+        if (!IsTeamYarEnabled())
+        {
+            logger.LogInformation("STeamYar: TeamYar:Enabled is false, nothing is sent.");
 
-    //}
+            return false;
+        }
+
+        var url = configuration["TeamYar:ApiUrl"];
+        var token = configuration["TeamYar:ApiToken"];
+
+        if (url.HasNoValue() || token.HasNoValue())
+        {
+            logger.LogWarning("STeamYar: TeamYar:ApiUrl or TeamYar:ApiToken is not configured.");
+
+            return false;
+        }
+
+        var pending = apiContext.StructuredExternalConnections
+                                .Where(p => p.Status == TeamYarSecStatus.Pending && TeamYarActions.All.Contains(p.Type))
+                                .OrderBy(p => p.Id)
+                                .Take(TeamYarConstants.SendBatchSize)
+                                .ToList();
+
+        var blockedSerials = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var allSent = true;
+
+        foreach (var sec in pending)
+        {
+            var serials = TeamYarMessageSerializer.GetSerials(sec.Data);
+
+            if (serials.Any(blockedSerials.Contains))
+            {
+                allSent = false;
+
+                continue;
+            }
+
+            TeamYarSendResult result;
+
+            try
+            {
+                result = teamYarClient.Post(url, token, sec.Data);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "STeamYar: sending SEC record {SecId} failed.", sec.Id);
+
+                return false;
+            }
+
+            sec.Response = TeamYarMessageSerializer.BuildResponse(result.StatusCode, result.Body);
+
+            if (result.StatusCode is 200 or 409)
+            {
+                sec.Status = TeamYarSecStatus.Sent;
+            }
+            else
+            {
+                allSent = false;
+                blockedSerials.UnionWith(serials);
+
+                logger.LogWarning("STeamYar: TeamYar answered {StatusCode} for SEC record {SecId}.", result.StatusCode, sec.Id);
+            }
+
+            apiContext.SaveChanges();
+        }
+
+        return allSent;
+    }
+
+    /// <summary>
+    /// The TeamYar:Enabled setting. When it is false nothing is saved into SEC and the methods work as before.
+    /// </summary>
+    private bool IsTeamYarEnabled() => bool.TryParse(configuration["TeamYar:Enabled"], out var enabled) && enabled;
+
+    private static bool IsRealWarehouse(string code) => code.HasValue() && code != "-1" && code != "0";
+
+    /// <summary>
+    /// Saves a TeamYar message into tbl_StructuredExternalConnection with status 1 (pending).
+    /// </summary>
+    private void SaveTeamYarSec(TeamYarMessage message, string userId, string deviceCode)
+    {
+        var now = DateTime.Now;
+
+        message.CommandUniqueId = Guid.NewGuid().ToString();
+        message.EventTime = PersianCalendarTools.GregorianToPersian(now) + " " + now.ToString("HH:mm:ss");
+        message.UserName = GetTeamYarUserName(userId);
+        message.DeviceCode = deviceCode.HasValue() && deviceCode != "-1" ? deviceCode : null;
+
+        apiContext.StructuredExternalConnections.Add(new StructuredExternalConnection
+        {
+            Type = message.Action,
+            EventId = message.CommandUniqueId,
+            DateTime = now,
+            Data = TeamYarMessageSerializer.Serialize(message),
+            Method = nameof(STeamYar),
+            Status = TeamYarSecStatus.Pending
+        });
+
+        apiContext.SaveChanges();
+    }
+
+    private string GetTeamYarUserName(string userId)
+    {
+        if (userId.HasNoValue())
+        {
+            return null;
+        }
+
+        return apiContext.Users.AsNoTracking()
+                         .Where(u => u.Id == userId || u.Username == userId)
+                         .Select(u => u.Username)
+                         .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Only the serials created by TeamYar (SaveTag) are reported to TeamYar.
+    /// </summary>
+    private List<string> GetTeamYarSerials(IEnumerable<string> serials)
+    {
+        var list = serials.Where(s => s.HasValue()).Select(s => s.Trim()).Distinct().ToList();
+
+        if (list.Count == 0)
+        {
+            return list;
+        }
+
+        return apiContext.Prints.AsNoTracking()
+                         .Where(p => list.Contains(p.ProductSerial)
+                                     && p.InputFileName == TeamYarConstants.PrintSource
+                                     && (p.SoftDelete == 0 || p.SoftDelete == null))
+                         .Select(p => p.ProductSerial)
+                         .Distinct()
+                         .ToList();
+    }
+
+    /// <summary>
+    /// TagRegistered: called when the RFID tag of a serial is registered (SRegisterTag).
+    /// </summary>
+    private void SaveTeamYarTagRegisteredSec(string productSerial, string tagEpc, string userId)
+    {
+        if (!IsTeamYarEnabled() || productSerial.HasNoValue())
+        {
+            return;
+        }
+
+        try
+        {
+            var serial = productSerial.Trim();
+
+            var print = apiContext.Prints.AsNoTracking()
+                                  .Where(p => p.ProductSerial == serial
+                                              && p.InputFileName == TeamYarConstants.PrintSource
+                                              && (p.SoftDelete == 0 || p.SoftDelete == null))
+                                  .OrderByDescending(p => p.Id)
+                                  .Select(p => new { p.DocumentId })
+                                  .FirstOrDefault();
+
+            if (print is null)
+            {
+                return;
+            }
+
+            var warehouseCode = apiContext.Tags.AsNoTracking()
+                                          .Where(t => t.ProductSerial == serial)
+                                          .Select(t => t.TagInDestinationId)
+                                          .FirstOrDefault();
+
+            var message = new TeamYarTagRegisteredMessage();
+
+            message.Data.Add(new TeamYarTagRegisteredItem
+            {
+                ProductSerial = serial,
+                Epc = tagEpc.Trim(),
+                DocumentCode = print.DocumentId ?? string.Empty,
+                WarehouseCode = IsRealWarehouse(warehouseCode) ? warehouseCode : null
+            });
+
+            SaveTeamYarSec(message, userId, null);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not save the TeamYar TagRegistered message for serial {Serial}.", productSerial);
+        }
+    }
+
+    /// <summary>
+    /// Locate or ExitConfirmed: called when a movement action is saved (SSaveMovementAction2).
+    /// The exit from the factory (gate) sends ExitConfirmed, a move between two warehouses sends Locate.
+    /// </summary>
+    private void SaveTeamYarMovementSec(string actionType
+        , string actionId
+        , string sourceWarehouse
+        , string destinationWarehouse
+        , string gateCode
+        , string userId
+        , string documentId
+        , IEnumerable<string> serials)
+    {
+        if (!IsTeamYarEnabled() || serials is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var teamYarSerials = GetTeamYarSerials(serials);
+
+            if (teamYarSerials.Count == 0)
+            {
+                return;
+            }
+
+            var exitActionType = int.TryParse(configuration["TeamYar:ExitActionType"], out var configured)
+                ? configured
+                : TeamYarConstants.ExitFromFactoryActionType;
+
+            if (actionType == exitActionType.ToString())
+            {
+                SaveTeamYarExitConfirmedSec(documentId, gateCode, userId, teamYarSerials);
+
+                return;
+            }
+
+            if (!IsRealWarehouse(sourceWarehouse) || !IsRealWarehouse(destinationWarehouse) || sourceWarehouse == destinationWarehouse)
+            {
+                return;
+            }
+
+            var dockWarehouse = configuration["TeamYar:DockWarehouseCode"].HasValue()
+                ? configuration["TeamYar:DockWarehouseCode"]
+                : TeamYarConstants.DefaultDockWarehouseCode;
+
+            var salesDocumentCode = destinationWarehouse == dockWarehouse && documentId.HasValue() && documentId != "0"
+                ? documentId
+                : null;
+
+            foreach (var chunk in teamYarSerials.Chunk(TeamYarConstants.MaxRowsPerMessage))
+            {
+                SaveTeamYarSec(new TeamYarLocateMessage
+                {
+                    OperationCode = actionId,
+                    SourceWarehouseCode = sourceWarehouse,
+                    DestinationWarehouseCode = destinationWarehouse,
+                    SalesDocumentCode = salesDocumentCode,
+                    Serials = chunk.ToList()
+                }, userId, gateCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not save the TeamYar Locate/ExitConfirmed message for action {ActionId}.", actionId);
+        }
+    }
+
+    private void SaveTeamYarExitConfirmedSec(string salesDocumentCode, string gateCode, string userId, List<string> serials)
+    {
+        if (salesDocumentCode.HasNoValue() || salesDocumentCode == "0" || gateCode.HasNoValue() || gateCode == "-1")
+        {
+            logger.LogWarning("TeamYar ExitConfirmed was not saved: the sales document code or the gate code is empty.");
+
+            return;
+        }
+
+        foreach (var chunk in serials.Chunk(TeamYarConstants.MaxRowsPerMessage))
+        {
+            SaveTeamYarSec(new TeamYarExitConfirmedMessage
+            {
+                SalesDocumentCode = salesDocumentCode,
+                GateCode = gateCode,
+                Serials = chunk.ToList()
+            }, userId, gateCode);
+        }
+    }
+
+    /// <summary>
+    /// QcResult: called when the QC form of a serial is saved (SSaveInspect).
+    /// </summary>
+    private void SaveTeamYarQcResultSec(InspectSaveDto inspect, List<InspectElementDto> elements)
+    {
+        if (!IsTeamYarEnabled() || inspect.Serial.HasNoValue())
+        {
+            return;
+        }
+
+        try
+        {
+            if (GetTeamYarSerials(new[] { inspect.Serial }).Count == 0)
+            {
+                return;
+            }
+
+            var answers = (inspect.InspectElementResults ?? new())
+                .Select(r => new TeamYarQcAnswer
+                {
+                    Title = elements.FirstOrDefault(e => e.Id == r.InspectElementId)?.Name ?? r.InspectElementId.ToString(),
+                    Value = r.InspectElementValue ?? string.Empty
+                })
+                .ToList();
+
+            var message = new TeamYarQcResultMessage();
+
+            message.Data.Add(new TeamYarQcResultItem
+            {
+                ProductSerial = inspect.Serial.Trim(),
+                Result = inspect.InspectResult == InspectResult.Verfied ? 1 : 2,
+                Inspector = GetTeamYarUserName(inspect.UserId),
+                Answers = answers.Count > 0 ? answers : null
+            });
+
+            SaveTeamYarSec(message, inspect.UserId, null);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not save the TeamYar QcResult message for serial {Serial}.", inspect.Serial);
+        }
+    }
+
+    #endregion
 }

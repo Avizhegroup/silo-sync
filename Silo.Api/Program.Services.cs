@@ -108,6 +108,11 @@ public static partial class Program
 
         ResourceManager.Initialize(configuration);
 
+        services.AddHttpClient<TeamYarApiHttpClient>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(60);
+        });
+
         services.AddHttpClient<IAiApiClient, AiApiHttpClient>(client =>
         {
             client.BaseAddress = new Uri(configuration["SiloAI:BaseUrl"]);

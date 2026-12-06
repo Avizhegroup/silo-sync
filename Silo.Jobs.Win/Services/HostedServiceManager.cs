@@ -38,7 +38,8 @@ public class HostedServiceManager : BackgroundService
                              , RunSendNotification()
                              , RunEventNotification()
                              , RunScheduleNotification()
-                             , RunGetProduct());
+                             , RunGetProduct()
+                             , RunTeamYar());
         }
     }
 

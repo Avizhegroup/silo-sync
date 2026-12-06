@@ -67,9 +67,12 @@
     <Project Path="Silo.Source/Silo.Source.csproj" />
   </Folder>
   <Folder Name="/Solution Items/Docs/" />
-  <Folder Name="/Solution Items/Docs/3rd Party API/">
-    <File Path="Docs/teamyar-docs.md" />
-    <File Path="Docs/TeamYar.README.md" />
+  <Folder Name="/Solution Items/Docs/3rd Party API/" />
+  <Folder Name="/Solution Items/Docs/3rd Party API/TeamYar/">
+    <File Path="Docs/avizhe-to-teamyar-apis.md" />
+    <File Path="Docs/teamyar-scenario-brief.md" />
+    <File Path="Docs/TeamYar-Tests.md" />
+    <File Path="Docs/teamyar-to-avizhe-apis.md" />
   </Folder>
   <Folder Name="/Solution Items/Docs/AI/">
     <File Path="Docs/RAG-Chat-Guide.md" />

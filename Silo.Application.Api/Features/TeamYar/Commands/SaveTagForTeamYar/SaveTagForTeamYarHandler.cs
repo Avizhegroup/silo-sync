@@ -234,7 +234,7 @@ public class SaveTagForTeamYarHandler(WmsApiContext context
             PrintFlag = 0,
             RegisterFlag = 0,
             RegisterType = 0,
-            InputFileName = string.Empty,
+            InputFileName = TeamYarConstants.PrintSource,
             ErrorTime = string.Empty,
             ErrorDesc = string.Empty,
             SoftDelete = 0,
@@ -256,6 +256,7 @@ public class SaveTagForTeamYarHandler(WmsApiContext context
 
         print.ProductType = TeamYarHelper.Clean(dto.ProductTypeCode);
         print.DocumentId = TeamYarHelper.Clean(dto.DocumentCode);
+        print.InputFileName = TeamYarConstants.PrintSource;
         print.ProductContractType = dto.DocumentType;
 
         if (dto.OriginalCount.HasValue) print.ProductCount = dto.OriginalCount;

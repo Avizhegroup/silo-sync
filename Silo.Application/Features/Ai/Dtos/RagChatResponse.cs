@@ -25,8 +25,4 @@ public class RagChatResponse
     public decimal? PriceUsage { get; set; }
 
     public HttpStatusCode? StatusCode { get; set; }
-
-    /// <summary>Reason returned by the API in <c>{ "message": "..." }</c> when a request is rejected (for example a bad attachment).</summary>
-    [JsonIgnore]
-    public string? ErrorMessage { get; set; }
 }

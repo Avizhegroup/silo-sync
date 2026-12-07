@@ -114,8 +114,7 @@ public class SiloAiClient : ISiloAiClient
 
             return new()
             {
-                StatusCode = response.StatusCode,
-                ErrorMessage = await ReadErrorMessageAsync(response, cancellationToken)
+                StatusCode = response.StatusCode
             };
         }
 

@@ -8,6 +8,7 @@
     [fld_InventoryAlExistTgCunt] INT            NULL,
     [fld_InventoryCntCunt]       INT            NULL,
     [fld_InventoryErrCunt]       INT            NULL,
-    [fld_InventoryZoneCunt]      INT            NULL
+    [fld_InventoryZoneCunt]      INT            NULL, 
+    [fld_InventoryStoreCodes] NVARCHAR(128) NULL
 );
 

@@ -28718,13 +28718,13 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
     #endregion
 
     #region Station
-    public List<GetAllStationsVm> SGetAllStations()
+    public List<GetAllStationsDto> SGetAllStations()
     {
         List<Station>? result = apiContext.Stations
                                           .OrderBy(p => p.Id)
                                           .ToList();
 
-        return mapper.Map<List<GetAllStationsVm>>(result);
+        return mapper.Map<List<GetAllStationsDto>>(result);
     }
 
     public List<Station> SGetAllStationEntities()

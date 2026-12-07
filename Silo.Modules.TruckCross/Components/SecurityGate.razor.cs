@@ -11,7 +11,7 @@ public partial class SecurityGate : IDisposable
     public List<GetPlaceByTruckCrossIdDto> Products;
     public List<GetPlaceProductDetailsByCrossIdDto> ProductDetails;
     public GetExitActionByUhfIdVm Operation = new();
-    public List<GetAllStationsVm> Stations;
+    public List<GetAllStationsDto> Stations;
     public GetAllTruckCrossPresentCauseVm PresentCause;
     public string Url = string.Empty;
 
@@ -45,8 +45,8 @@ public partial class SecurityGate : IDisposable
         {
             PresentCause = Causes.FirstOrDefault(p => p.Id == CrossRequest.PresentCause);
 
-            var result = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-           , new GetAllStationsVmContext())).Value;
+            var result = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+               , "Station/ReadAll")).Value.List;
 
             Stations = result.Where(p => p.Type == StationTypeEnum.Gate
             && p.StationActionType == PresentCause.ActionTypeId.ToString()).ToList();

@@ -36,7 +36,7 @@ public partial class EnterActions
     public MovementActionPrintDto PrintableAction = new();
     public GetActionTruckCrossVm ActionTruckCross = new();
     public List<GetAllProductQcsVm> Qcs;
-    public List<GetAllStationsVm> Stations;
+    public List<GetAllStationsDto> Stations;
     //Action Type = 0 - Update april 2025
     public List<string> DynamicFieldRegisterDataColumns = new();
     public List<string> DynamicFieldForActionTypeDataColumns = new();
@@ -85,8 +85,8 @@ public partial class EnterActions
         ActionTypes = (await Api.SendAsyncObjectByUri<GetAllActionTypesVm>(HttpMethod.Get
                , "ActionType/ReadAll")).Value.List;
 
-        Stations = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-                        , new GetAllStationsVmContext())).Value;
+        Stations = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+              , "Station/ReadAll")).Value.List;
 
         SearchWarehouses = Warehouses;
 

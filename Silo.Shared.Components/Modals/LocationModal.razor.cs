@@ -50,7 +50,7 @@ public partial class LocationModal
     public TelerikGrid<GetAllZonesVm> GridZones { get; set; }
 
     [Parameter] public string WarehouseCode { get; set; }
-    [Parameter] public DestinationOperationalType WarehouseType { get; set; } = DestinationOperationalType.NotSpecified;
+    [Parameter] public int WarehouseType { get; set; } = -1;
     [Parameter] public EventCallback<string> OnClickLocation { get; set; }
     [Parameter] public EventCallback<GetAllZonesVm> OnClickLocationWithZone { get; set; }
 

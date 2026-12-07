@@ -8495,16 +8495,16 @@ ORDER BY MovementActionDate, MovementActionTime
         if (!search.Size.Equals("-1"))
         {
             whereString += string.IsNullOrEmpty(whereString) ? " " : " AND ";
-			whereString += $" tbl_Tags.fld_ProductPropertyCId  = N'{search.Size}' ";
-		}
+            whereString += $" tbl_Tags.fld_ProductPropertyCId  = N'{search.Size}' ";
+        }
 
-		if (search.Group.NotEquals("-1"))
-		{
-			whereString += string.IsNullOrEmpty(whereString) ? " " : " AND ";
-			whereString += $" tbl_Tags.fld_ProductGroup  = N'{search.Group}' ";
-		}
+        if (search.Group.NotEquals("-1"))
+        {
+            whereString += string.IsNullOrEmpty(whereString) ? " " : " AND ";
+            whereString += $" tbl_Tags.fld_ProductGroup  = N'{search.Group}' ";
+        }
 
-		var cmd = $@"
+        var cmd = $@"
 		 SELECT COALESCE(tbl_Tags.ProductCode, N'')			        AS ProductCode
 			   ,{InventoryProductTitlesSql}			   ,COALESCE (tbl_Products.ProductTitle, N'')			AS ProductTitle
 			   ,COALESCE (tbl_Products.ProductTechnicalCode, N'')	AS RegCode
@@ -15210,7 +15210,7 @@ WHERE        (ProductCode = '" + code + "') AND (TagRegisterShamsiUnixDate LIKE 
          , int maxCap
          , string zoneCode
          , string location
-         , DestinationOperationalType warehouseType
+         , int warehouseType
          , bool zoneCodeLike = false)
     {
         logger.LogInformation("SSearchZone" + Environment.NewLine
@@ -15293,11 +15293,11 @@ LEFT JOIN tbl_Destination ON tbl_Destination.DestinationCode = tbl_Zones.ZoneSto
             whereString += $" tbl_Zones.ZoneStoreCode = N'{location}' ";
         }
 
-        if (warehouseType != DestinationOperationalType.NotSpecified)
+        if (warehouseType != -1)
         {
             if (!string.IsNullOrEmpty(whereString))
                 whereString += " AND ";
-            whereString += $" tbl_Zones.DestinationDesc = N'{(int)warehouseType}' ";
+            whereString += $" tbl_Zones.DestinationDesc = N'{warehouseType}' ";
         }
 
         if (!string.IsNullOrEmpty(whereString))
@@ -18159,7 +18159,7 @@ FROM            tbl_UHF_ReaderLog LEFT OUTER JOIN
     }
 
 
-    public string SSaveNewInventoryHeaderId(  string[] StoreCodeList, string deviceId, string UserCode, string Description)
+    public string SSaveNewInventoryHeaderId(string[] StoreCodeList, string deviceId, string UserCode, string Description)
     {
 
         string StoreCodes = string.Join(",", StoreCodeList);
@@ -18169,13 +18169,13 @@ FROM            tbl_UHF_ReaderLog LEFT OUTER JOIN
 
 
         DateTime saveDateTime = DateTime.Now;
-      var Result=   dataAccess.CmdSqlExecuteNonQuery(invHeader
-              , new KeyValuePair<string, object>("Date", PersianCalendarTools.GregorianToPersian(saveDateTime))
-              , new KeyValuePair<string, object>("UserId", UserCode)
-              , new KeyValuePair<string, object>("InventoryStoreCodes", StoreCodes)
-              , new KeyValuePair<string, object>("InventoryDescription", Description)
-              , new KeyValuePair<string, object>("Time", saveDateTime.ToString("HH:mm"))
-              );
+        var Result = dataAccess.CmdSqlExecuteNonQuery(invHeader
+                , new KeyValuePair<string, object>("Date", PersianCalendarTools.GregorianToPersian(saveDateTime))
+                , new KeyValuePair<string, object>("UserId", UserCode)
+                , new KeyValuePair<string, object>("InventoryStoreCodes", StoreCodes)
+                , new KeyValuePair<string, object>("InventoryDescription", Description)
+                , new KeyValuePair<string, object>("Time", saveDateTime.ToString("HH:mm"))
+                );
 
 
         return (Result > 0) ? SGetNextInventoryHeaderId().ToString() : "-1";
@@ -18253,7 +18253,7 @@ FROM            tbl_Destination";
 
         var result = int.Parse(dataAccess.SqlDataReaders(command)[0].Value.ToString());
         if (result != 0)
-            return result ;
+            return result;
         return 1;
     }
     /// <summary>
@@ -22662,7 +22662,38 @@ FROM            tbl_Tags LEFT OUTER JOIN
     }
 
 
+    public int SSaveWarehouseWithDestinationType(WarehouseDto warehouse)
+    {
+        if (!int.TryParse(warehouse.DestinationTypeCode, out var destinationTypeCode))
+        {
+            return -1;
+        }
 
+        Warehouse data = new()
+        {
+            Code = warehouse.DestinationCode,
+            Title = warehouse.DestinationTitle,
+            OperationalType = destinationTypeCode,
+            InventoryType = ((int)warehouse.InventoryType).ToString(),
+            IsActive = warehouse.IsActive ? 1 : 0,
+            IsDefault = warehouse.IsDefault ? 1 : 0,
+            Id = warehouse.Id,
+            Permissions = warehouse.Epc
+        };
+
+        var shouldInsert = CheckFieldUniqueness("tbl_Destination","DestinationCode",warehouse.DestinationCode, "");
+
+        if (shouldInsert == 0)
+        {
+            apiContext.Warehouses.Add(data);
+        }
+        else
+        {
+            apiContext.Warehouses.Update(data);
+        }
+
+        return apiContext.SaveChanges() > 0 ? data.Id : -1;
+    }
 
     public int SSaveWarehouse(WarehouseDto warehouse)
     {
@@ -27303,7 +27334,7 @@ GROUP BY tbl_Products.ProductType ";
     public int GetActionType(string fromWarehouse, string toWarehouse)
     {
 
-        
+
         var _listWareHouses = SGetAllWarehouses();
         foreach (var type in SGetActionTypes())
         {
@@ -27322,7 +27353,7 @@ GROUP BY tbl_Products.ProductType ";
 
             if (fromWarehouse != "-1" && fromWarehouse != "0" && fromWarehouse != "")
             {
-          
+
 
                 if (froms.Any(p => p.Equals(((int)_listWareHouses.FirstOrDefault(h => h.DestinationCode == fromWarehouse).OperationalType).ToString())))
                 {
@@ -28964,7 +28995,7 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
                 }
 
             }
-            else if (item.OpType == AndroidSyncOpTypes.EditOffline) 
+            else if (item.OpType == AndroidSyncOpTypes.EditOffline)
             {
                 foreach (var inv in item.Data)
                 {
@@ -28992,7 +29023,41 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
                         , userToken
                         , FormAccessType);
                 }
-                
+
+            }
+            else if (item.OpType == AndroidSyncOpTypes.EditCount)
+            {
+                foreach (var inv in item.Data)
+                {
+                    var dict = inv.ToObject<Dictionary<string, object>>();
+
+                    var serial = dict["Serial"]?.ToString() ?? "";
+                    var count = dict["productCount"]?.ToString() ?? "0";
+                    var token = dict["UserToken"]?.ToString() ?? "";
+
+                    SEditTag(serial
+                        ,decimal.Parse( count)
+                        ,token);
+                }
+            }
+            else if (item.OpType == AndroidSyncOpTypes.Revoke)
+            {
+                foreach (var inv in item.Data)
+                {
+                    var dict = inv.ToObject<Dictionary<string, object>>();
+
+                    var serial = dict["TagEpc"]?.ToString() ?? "";
+                    var deviceId = dict["deviceId"]?.ToString() ?? "0";
+                    var token = dict["UserToken"]?.ToString() ?? "";
+                    var deviceIp = dict["deviceIp"]?.ToString() ?? "";
+                    var formAccessType = dict["FormAccessType"]?.ToString() ?? "";
+
+                    SCancelRegisterTag(serial
+                        , token
+                        , deviceId
+                        , deviceIp
+                        , formAccessType);
+                }
             }
         }
 
@@ -29143,7 +29208,7 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
         , string userToken
         , string FormAccessType)
     {
-        if (FormAccessType==null || FormAccessType.Equals("1"))
+        if (FormAccessType == null || FormAccessType.Equals("1"))
         {
             var tagRow = dataAccess.SqlDataAdapter(
                 "SELECT TagInDestinationId, ProductSerial FROM tbl_Tags WHERE ProductSerial = @serial",
@@ -29286,6 +29351,6 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
     {
         var secs = apiContext.StructuredExternalConnections.Where(p => p.Status == 1);
 
-
+        return true;
     }
 }

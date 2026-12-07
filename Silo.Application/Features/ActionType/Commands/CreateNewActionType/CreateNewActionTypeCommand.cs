@@ -21,4 +21,11 @@ public class CreateNewActionTypeCommand : IRequest<CreateNewActionTypeVm>
     public string? ActiveControls { get; set; }
     public string? To { get; set; }
     public string? From { get; set; }
+    public string ProductType { get; set; }
+    public int? ChangeTagLocation { get; set; }
+
+    [Display(ResourceType = typeof(TextResources), Name = nameof(TextResources.APP_StringKeys_ActionTypeKind))]
+    [Required(ErrorMessageResourceType = typeof(TextResources), ErrorMessageResourceName = nameof(TextResources.APP_StringKeys_Validation_Required))]
+    public ActionTypeKindEnum? ActionTypeKind { get; set; }
+
 }

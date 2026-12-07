@@ -722,7 +722,7 @@ new KeyValuePair<string, object>("userToken", "09")
                     {
                         DestinationCode = items["destinationCode"].ToString(),
                         DestinationTitle = items["destinationTitle"].ToString(),
-                        OperationalType = (DestinationOperationalType)Convert.ToInt32(items["operationalType"].ToString()),
+                        OperationalType =  Convert.ToInt32(items["operationalType"].ToString()),
                         InventoryType = (DestinationInventoryType)Convert.ToInt32(items["inventoryType"].ToString()),
                         IsDefault = Convert.ToBoolean(items["isDefault"].ToString()),
                         IsActive = Convert.ToBoolean(items["isActive"].ToString()),

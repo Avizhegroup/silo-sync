@@ -1,4 +1,6 @@
-﻿using System.Text.Json;
+﻿using System.Globalization;
+using System.Net.Http.Headers;
+using System.Text.Json;
 using AutoMapper;
 using Markdig;
 using Microsoft.Extensions.Logging;
@@ -23,6 +25,21 @@ public partial class ChatBot : SiloBasePage
     private List<ChatHistoryDto> chatHistories = new();
     private int currentChatId = 0;
     private RagDocType? ActiveMode;
+
+    // Attachment rules of POST /api/rag/chat/send-with-files (see Docs/RAG-Chat-Guide.md, section 5.1).
+    private const int MaxAttachmentCount = 5;
+    private const long MaxAttachmentBytes = 10L * 1024 * 1024;
+    private const long MaxTotalAttachmentBytes = 25L * 1024 * 1024;
+
+    private static readonly List<string> AllowedAttachmentExtensions =
+    [
+        ".png", ".jpg", ".jpeg", ".webp",
+        ".pdf",
+        ".txt", ".md", ".csv", ".json", ".xml", ".yaml", ".yml", ".log"
+    ];
+
+    private List<PendingAttachment> pendingAttachments = new();
+    private Guid fileSelectKey = Guid.NewGuid();
 
     [Parameter] public int? Mode { get; set; }
 
@@ -176,6 +193,8 @@ public partial class ChatBot : SiloBasePage
 
         chatMessages = (history.Messages);
 
+        ClearPendingAttachments();
+
         StateHasChanged();
     }
 
@@ -187,6 +206,8 @@ public partial class ChatBot : SiloBasePage
         }
 
         currentChatId = 0;
+
+        ClearPendingAttachments();
 
         var result = await Api.SendAsyncObjectByUri<NewChatSessionVm>(
             HttpMethod.Post,
@@ -297,11 +318,14 @@ public partial class ChatBot : SiloBasePage
 
         currentMessage = string.Empty;
 
+        var attachmentsToSend = pendingAttachments.ToList();
+
         chatMessages.Add(new()
         {
             Text = userMessage,
             IsUser = true,
-            Datetime = DateTime.Now
+            Datetime = DateTime.Now,
+            Attachments = attachmentsToSend.Select(a => a.Name).ToList()
         });
 
         UpdateTemporaryChatTitle();
@@ -314,19 +338,30 @@ public partial class ChatBot : SiloBasePage
 
         try
         {
-            var sendResult = await Api.SendAsyncObjectByUri<SendChatMessageVm>(
-                HttpMethod.Post,
-                "ChatSessions/SendMessage",
-                new SendChatMessageCommand
-                {
-                    UserId = UserId,
-                    SessionId = currentChatId,
-                    Message = userMessage,
-                    Mode = ActiveMode.Value
-                }
-               );
+            SendChatMessageVm? sendValue;
 
-            if (sendResult?.Value?.StatusCode == 402)
+            if (attachmentsToSend.Count > 0)
+            {
+                sendValue = await SendMessageWithFilesAsync(userMessage, attachmentsToSend);
+            }
+            else
+            {
+                var sendResult = await Api.SendAsyncObjectByUri<SendChatMessageVm>(
+                    HttpMethod.Post,
+                    "ChatSessions/SendMessage",
+                    new SendChatMessageCommand
+                    {
+                        UserId = UserId,
+                        SessionId = currentChatId,
+                        Message = userMessage,
+                        Mode = ActiveMode.Value
+                    }
+                   );
+
+                sendValue = sendResult?.Value;
+            }
+
+            if (sendValue?.StatusCode == 402)
             {
                 await Dialog.AlertAsync(
                     "اعتبار استفاده از دستیار هوشمند شما به پایان رسیده است.",
@@ -338,25 +373,32 @@ public partial class ChatBot : SiloBasePage
 
             ChatMessageDto response = new()
             {
-                Text = sendResult?.Value?.ResponseText ?? string.Empty,
+                Text = sendValue?.ResponseText ?? string.Empty,
                 IsUser = false,
                 Datetime = DateTime.Now,
-                QueryId = sendResult?.Value?.QueryId ?? 0,
-                ReportType = sendResult?.Value?.ReportType
+                QueryId = sendValue?.QueryId ?? 0,
+                ReportType = sendValue?.ReportType
 
             };
 
-            if (currentChatId == 0 && sendResult?.Value?.SessionId > 0)
+            if (currentChatId == 0 && sendValue?.SessionId > 0)
             {
-                currentChatId = sendResult.Value.SessionId;
+                currentChatId = sendValue.SessionId;
             }
 
-            if (sendResult?.Value?.SqlCommandsResults is { Count: > 0 })
+            if (sendValue?.SqlCommandsResults is { Count: > 0 })
             {
-                response.SqlCommandsResults = sendResult.Value.SqlCommandsResults;
+                response.SqlCommandsResults = sendValue.SqlCommandsResults;
             }
 
             chatMessages.Add(response);
+
+            // The attachments were consumed only when the AI answered. When the request failed they stay
+            // attached (the answer above explains why) so the user can fix the problem and send again.
+            if (attachmentsToSend.Count > 0 && sendValue is { StatusCode: null })
+            {
+                ClearPendingAttachments();
+            }
 
             SaveCurrentChatToHistory();
 
@@ -391,6 +433,139 @@ public partial class ChatBot : SiloBasePage
 
             await ScrollToBottom();
         }
+    }
+
+    private async Task OnAttachmentsSelect(FileSelectEventArgs e)
+    {
+        List<string> problems = new();
+
+        foreach (var file in e.Files)
+        {
+            if (pendingAttachments.Count >= MaxAttachmentCount)
+            {
+                problems.Add($"حداکثر {MaxAttachmentCount} فایل در هر پیام مجاز است.");
+
+                break;
+            }
+
+            var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+
+            if (!AllowedAttachmentExtensions.Contains(extension))
+            {
+                problems.Add($"نوع فایل «{file.Name}» پشتیبانی نمی‌شود.");
+
+                continue;
+            }
+
+            if (file.Size == 0 || file.Stream is null)
+            {
+                problems.Add($"فایل «{file.Name}» خالی است.");
+
+                continue;
+            }
+
+            if (file.Size > MaxAttachmentBytes)
+            {
+                problems.Add($"حجم فایل «{file.Name}» بیشتر از {MaxAttachmentBytes / 1024 / 1024} مگابایت است.");
+
+                continue;
+            }
+
+            if (pendingAttachments.Sum(a => a.Size) + file.Size > MaxTotalAttachmentBytes)
+            {
+                problems.Add($"مجموع حجم فایل‌ها نباید بیشتر از {MaxTotalAttachmentBytes / 1024 / 1024} مگابایت باشد.");
+
+                continue;
+            }
+
+            await using var memoryStream = new MemoryStream();
+
+            await file.Stream.CopyToAsync(memoryStream);
+
+            pendingAttachments.Add(new PendingAttachment(
+                file.Name,
+                GetAttachmentContentType(extension),
+                memoryStream.ToArray()));
+        }
+
+        // Recreate the file selector so it does not keep the files that were already taken.
+        fileSelectKey = Guid.NewGuid();
+
+        if (problems.Count > 0)
+        {
+            await Dialog.AlertAsync(string.Join(Environment.NewLine, problems), "هشدار");
+        }
+
+        StateHasChanged();
+    }
+
+    private void OnRemoveAttachmentClick(PendingAttachment attachment)
+    {
+        pendingAttachments.Remove(attachment);
+
+        StateHasChanged();
+    }
+
+    private void ClearPendingAttachments()
+    {
+        pendingAttachments = new List<PendingAttachment>();
+
+        fileSelectKey = Guid.NewGuid();
+    }
+
+    private async Task<SendChatMessageVm?> SendMessageWithFilesAsync(string message, List<PendingAttachment> attachments)
+    {
+        using var content = new MultipartFormDataContent();
+
+        content.Add(new StringContent(UserId ?? string.Empty), "UserId");
+        content.Add(new StringContent(currentChatId.ToString(CultureInfo.InvariantCulture)), "SessionId");
+        content.Add(new StringContent(message), "Message");
+        content.Add(new StringContent(((int)ActiveMode!.Value).ToString(CultureInfo.InvariantCulture)), "Mode");
+
+        foreach (var attachment in attachments)
+        {
+            var fileContent = new ByteArrayContent(attachment.Data);
+
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue(attachment.ContentType);
+
+            content.Add(fileContent, "Files", attachment.Name);
+        }
+
+        var result = await Api.PostMultipartContentAsync<SendChatMessageVm>("ChatSessions/SendMessageWithFiles", content);
+
+        return result?.Value;
+    }
+
+    private static string GetAttachmentContentType(string extension)
+    {
+        return extension switch
+        {
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".webp" => "image/webp",
+            ".pdf" => "application/pdf",
+            ".json" => "application/json",
+            ".xml" => "application/xml",
+            ".csv" => "text/csv",
+            _ => "text/plain"
+        };
+    }
+
+    private static string GetAttachmentIcon(string fileName)
+    {
+        return Path.GetExtension(fileName).ToLowerInvariant() switch
+        {
+            ".png" or ".jpg" or ".jpeg" or ".webp" => MaterialIconsHelper.Image,
+            ".pdf" => MaterialIconsHelper.PictureAsPdf,
+            _ => MaterialIconsHelper.Description
+        };
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        return bytes >= 1024 * 1024
+            ? $"{bytes / 1024d / 1024d:0.#} MB"
+            : $"{Math.Max(1, bytes / 1024)} KB";
     }
 
     private async Task ScrollToBottom()
@@ -458,6 +633,8 @@ public partial class ChatBot : SiloBasePage
 
         currentChatId = 0;
 
+        ClearPendingAttachments();
+
         chatMessages = new()
         {
             new()
@@ -469,5 +646,10 @@ public partial class ChatBot : SiloBasePage
         };
 
         StateHasChanged();
+    }
+
+    private sealed record PendingAttachment(string Name, string ContentType, byte[] Data)
+    {
+        public long Size => Data.LongLength;
     }
 }

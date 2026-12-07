@@ -1,15 +1,21 @@
-﻿using System.Net.Http.Json;
+﻿using System.Globalization;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Silo.Application;
 
 namespace Silo.Infrastructure.Shared;
 
-/// <summary>Client that calls POST /api/rag/chat/send on the Silo AI API using a named HttpClient ("SiloAiClient").</summary>
+/// <summary>Client that calls POST /api/rag/chat/send (and /send-with-files for attachments) on the Silo AI API using a named HttpClient ("SiloAiClient").</summary>
 public class SiloAiClient : ISiloAiClient
 {
     public const string HttpClientName = "SiloAiClient";
     private const string SendEndpoint = "api/rag/chat/send";
+    private const string SendWithFilesEndpoint = "api/rag/chat/send-with-files";
     private const string NewSessionEndpoint = "api/rag/chat/new-session";
 
     private readonly HttpClient _httpClient;
@@ -64,5 +70,75 @@ public class SiloAiClient : ISiloAiClient
         }
 
         return await response.Content.ReadFromJsonAsync<RagChatResponse>(cancellationToken: cancellationToken);
+    }
+
+    public async Task<RagChatResponse?> SendWithFilesAsync(Guid? conversationId, string message, RagDocType docType, IReadOnlyList<IFormFile> files, CancellationToken cancellationToken)
+    {
+        using MultipartFormDataContent content = new();
+
+        content.Add(new StringContent(message), "message");
+
+        if (conversationId.HasValue)
+        {
+            content.Add(new StringContent(conversationId.Value.ToString()), "conversationId");
+        }
+
+        content.Add(new StringContent(_options.TopK.ToString(CultureInfo.InvariantCulture)), "topK");
+        content.Add(new StringContent("true"), "isMainChat");
+        content.Add(new StringContent(((int)docType).ToString(CultureInfo.InvariantCulture)), "docType");
+
+        if (!string.IsNullOrWhiteSpace(_options.Key))
+        {
+            content.Add(new StringContent(_options.Key), "key");
+        }
+
+        foreach (var file in files)
+        {
+            StreamContent fileContent = new(file.OpenReadStream());
+
+            if (!string.IsNullOrWhiteSpace(file.ContentType))
+            {
+                fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse(file.ContentType);
+            }
+
+            content.Add(fileContent, "files", file.FileName);
+        }
+
+        var response = await _httpClient.PostAsync(SendWithFilesEndpoint, content, cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning(
+                "Silo AI send-with-files request failed with status code {StatusCode}",
+                (int)response.StatusCode);
+
+            return new()
+            {
+                StatusCode = response.StatusCode,
+                ErrorMessage = await ReadErrorMessageAsync(response, cancellationToken)
+            };
+        }
+
+        return await response.Content.ReadFromJsonAsync<RagChatResponse>(cancellationToken: cancellationToken);
+    }
+
+    private static async Task<string?> ReadErrorMessageAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var body = await response.Content.ReadFromJsonAsync<ApiErrorBody>(cancellationToken: cancellationToken);
+
+            return body?.Message;
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private sealed class ApiErrorBody
+    {
+        [JsonPropertyName("message")]
+        public string? Message { get; set; }
     }
 }

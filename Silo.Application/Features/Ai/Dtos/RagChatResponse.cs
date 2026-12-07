@@ -18,8 +18,15 @@ public class RagChatResponse
     [JsonPropertyName("tokenUsage")]
     public ChatTokenUsageDto? TokenUsage { get; set; }
 
+    [JsonPropertyName("price")]
+    public RagPriceDto? Price { get; set; }
+
     [JsonPropertyName("priceUsage")]
     public decimal? PriceUsage { get; set; }
 
     public HttpStatusCode? StatusCode { get; set; }
+
+    /// <summary>Reason returned by the API in <c>{ "message": "..." }</c> when a request is rejected (for example a bad attachment).</summary>
+    [JsonIgnore]
+    public string? ErrorMessage { get; set; }
 }

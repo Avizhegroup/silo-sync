@@ -62,6 +62,19 @@
                                         @if (message.IsUser)
                                         {
                                             @message.Text
+
+                                            @if (message.Attachments is { Count: > 0 })
+                                            {
+                                                <div class="message-attachments">
+                                                    @foreach (var attachmentName in message.Attachments)
+                                                    {
+                                                        <span class="attachment-chip" title="@attachmentName">
+                                                            <MaterialIcon IconName="@GetAttachmentIcon(attachmentName)" />
+                                                            <span class="attachment-name">@attachmentName</span>
+                                                        </span>
+                                                    }
+                                                </div>
+                                            }
                                         }
                                         else
                                         {
@@ -119,7 +132,33 @@
 
                 <div class="card-footer">
                     <div class="chat-input-wrapper">
+                        @if (pendingAttachments.Count > 0)
+                        {
+                            <div class="chat-attachments">
+                                @foreach (var attachment in pendingAttachments)
+                                {
+                                    <span class="attachment-chip" title="@attachment.Name">
+                                        <MaterialIcon IconName="@GetAttachmentIcon(attachment.Name)" />
+                                        <span class="attachment-name">@attachment.Name</span>
+                                        <span class="attachment-size">@FormatFileSize(attachment.Size)</span>
+                                        <TelerikButton OnClick="@(() => OnRemoveAttachmentClick(attachment))"
+                                                       Icon="@SvgIcon.X"
+                                                       FillMode="@ThemeConstants.Button.FillMode.Flat"
+                                                       Size="@ThemeConstants.Button.Size.Small"
+                                                       Enabled="@(!IsLoading)"
+                                                       Title="حذف فایل" />
+                                    </span>
+                                }
+                            </div>
+                        }
                         <div class="chat-input-container">
+                            <div class="chat-attach">
+                                <TelerikFileSelect @key="fileSelectKey"
+                                                   Multiple="true"
+                                                   AllowedExtensions="@AllowedAttachmentExtensions"
+                                                   OnSelect="@OnAttachmentsSelect"
+                                                   Enabled="@(!IsLoading && pendingAttachments.Count < MaxAttachmentCount)" />
+                            </div>
                             <textarea @bind="currentMessage"
                                       @bind:event="oninput"
                                       @onkeydown="HandleKeyPress"
@@ -138,6 +177,8 @@
                             <span>Enter: ارسال</span>
                             <span class="hint-separator">•</span>
                             <span>Shift + Enter: خط جدید</span>
+                            <span class="hint-separator">•</span>
+                            <span>حداکثر @MaxAttachmentCount فایل (تصویر، PDF، متن) - هر فایل تا @(MaxAttachmentBytes / 1024 / 1024) مگابایت</span>
                         </div>
                     </div>
                 </div>

@@ -37,7 +37,13 @@ public class SendChatMessageHandler(
             }
         }
 
-        var result = await siloAiClient.SendAsync(state.ConversationId, request.Message, request.Mode, cancellationToken);
+        var files = request.Files?.Where(f => f is not null && f.Length > 0).ToList() ?? [];
+
+        var hasFiles = files.Count > 0;
+
+        var result = hasFiles
+            ? await siloAiClient.SendWithFilesAsync(state.ConversationId, request.Message, request.Mode, files, cancellationToken)
+            : await siloAiClient.SendAsync(state.ConversationId, request.Message, request.Mode, cancellationToken);
 
         if (result is null)
         {
@@ -46,7 +52,8 @@ public class SendChatMessageHandler(
             return new SendChatMessageVm
             {
                 ResponseText = FallbackErrorMessage,
-                SessionId = request.SessionId
+                SessionId = request.SessionId,
+                StatusCode = hasFiles ? 500 : null
             };
         }
 
@@ -56,6 +63,18 @@ public class SendChatMessageHandler(
             {
                 StatusCode = 402,
                 SessionId = request.SessionId
+            };
+        }
+
+        // The AI API explains why it refused an attachment (too big, unsupported type, model cannot read images...).
+        // Show that reason to the user; the page keeps the attachments so they can be fixed and sent again.
+        if (hasFiles && result.StatusCode == HttpStatusCode.BadRequest && result.ErrorMessage.HasValue())
+        {
+            return new SendChatMessageVm
+            {
+                ResponseText = result.ErrorMessage,
+                SessionId = request.SessionId,
+                StatusCode = 400
             };
         }
 
@@ -72,11 +91,12 @@ public class SendChatMessageHandler(
             return new SendChatMessageVm
             {
                 ResponseText = FallbackErrorMessage,
-                SessionId = request.SessionId
+                SessionId = request.SessionId,
+                StatusCode = hasFiles ? 500 : null
             };
         }
 
-        var priceUsage = result.PriceUsage;
+        var priceUsage = result.Price?.Toman ?? result.PriceUsage;
 
         var hasChart = AiCommandTools.TryExtractChartBlock(
             result.ResponseText ?? string.Empty,
@@ -144,7 +164,13 @@ public class SendChatMessageHandler(
 
         state.ConversationId = result.ConversationId;
 
-        state.Messages.Add(new ChatMessageDto { Text = request.Message, IsUser = true, Datetime = DateTime.Now });
+        state.Messages.Add(new ChatMessageDto
+        {
+            Text = request.Message,
+            IsUser = true,
+            Datetime = DateTime.Now,
+            Attachments = files.Select(f => f.FileName).ToList()
+        });
 
         state.Messages.Add(new ChatMessageDto { 
             Text = cleanResponseText,

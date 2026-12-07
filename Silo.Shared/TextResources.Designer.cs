@@ -15044,6 +15044,17 @@ namespace Silo.Shared
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to امکان انتقال مقدار تگ
+        /// </summary>
+        public static string APP_StringKeys_AllowTransferProductCount
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AllowTransferProductCount");
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to با کد، مقدار و سریال محصول.
         /// </summary>
         public static string APP_StringKeys_With_Code_Value_Product_Serial
@@ -16424,7 +16435,7 @@ namespace Silo.Shared
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to وضعیت تغییر سند
+        ///   Looks up a localized string similar to تغییر وضعیت سند
         /// </summary>
         public static string APP_StringKeys_ActionTypeChangeDocStatus
         {
@@ -16552,6 +16563,105 @@ namespace Silo.Shared
             get
             {
                 return ResourceManager.GetString("APP_StringKeys_Variety_ProductCode");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to  امکان لغو تگ
+        /// </summary>
+        public static string APP_StringKeys_AllowCancelTag
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AllowCancelTag");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to  امکان چاپ مجدد تگ
+        /// </summary>
+        public static string APP_StringKeys_AllowRePrintTag
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AllowRePrintTag");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to امکان ویرایش اطلاعات
+        /// </summary>
+        public static string APP_StringKeys_AllowEditInformation
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AllowEditInformation");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to  امکان ویرایش مقدار تگ 
+        /// </summary>
+        public static string APP_StringKeys_AllowEditTagValue
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AllowEditTagValue");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to  پاکسازی موقعیت مکانی تگ 
+        /// </summary>
+        public static string APP_StringKeys_ChangeTagLocation
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_ChangeTagLocation");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to اطلاعات سریال کالا 
+        /// </summary>
+        public static string APP_StringKeys_ProductSerialInfo
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_ProductSerialInfo");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to اطلاعات تعریف کالا
+        /// </summary>
+        public static string APP_StringKeys_ProductField
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_ProductField");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to اطلاعات تردد
+        /// </summary>
+        public static string APP_StringKeys_TruckCrossInfo
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_TruckCrossInfo");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to جنس عملیات
+        /// </summary>
+        public static string APP_StringKeys_ActionTypeKind
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_ActionTypeKind");
             }
         }
 

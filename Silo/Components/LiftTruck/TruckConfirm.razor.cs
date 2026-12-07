@@ -38,7 +38,7 @@ public partial class TruckConfirm
                 , new("maxCap", -1)
                 , new("zoneCode", Cargo.DestinationZoneCode)
                 , new("location", Cargo.DestinationWarehouseCode)
-                , new("location", DestinationOperationalType.NotSpecified)
+                , new("location", -1)
             )).Value;
         }
 
@@ -60,7 +60,7 @@ public partial class TruckConfirm
             , new("maxCap", -1)
             , new("zoneCode", "-1")
             , new("location", Cargo.DestinationWarehouseCode)
-            , new("warehouseType", DestinationOperationalType.NotSpecified))).Value;
+            , new("warehouseType", -1))).Value;
 
         LoadingContainer.Visible = false;
     }

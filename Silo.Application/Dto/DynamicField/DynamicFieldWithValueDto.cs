@@ -21,4 +21,6 @@ public class DynamicFieldWithValueDto
     public bool IsRequired { get; set; } = false;
     public bool IsReadOnly { get; set; } = false;
     public int Order { get; set; }
+    public DynamicFieldType FieldType { get; set; }
+
 }

@@ -63,7 +63,7 @@ public class TeamYarController (ILogger<LibraryController> logger
     public async Task<IActionResult> SerialConsumption(SaveSerialConsumptionCommand request)
     {
         var response = await mediator.Send<SaveSerialConsumptionVm>(request);
-        return Ok(new ApiResponse<bool>()
+        return Ok(new ApiResponse<List<SaveSerialConsumptionDto>>()
         {
             Successful = true,
             Value = response.Result

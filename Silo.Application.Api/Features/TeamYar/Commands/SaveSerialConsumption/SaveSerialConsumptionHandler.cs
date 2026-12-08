@@ -53,7 +53,14 @@ public class SaveSerialConsumptionHandler(WmsApiContext context
 
             await transaction.CommitAsync(cancellationToken);
 
-            return new() { Result = true };
+            return new()
+            {
+                Result = serials.Select(serial => new SaveSerialConsumptionDto
+                {
+                    ProductSerial = serial,
+                    ConsumptionResult = true
+                }).ToList()
+            };
         }
         catch (Exception ex)
         {

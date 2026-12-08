@@ -288,10 +288,22 @@ POST /RfidCore/v3/TeamYar/SerialConsumption
 
 **خروجی**
 
+خروجی شامل نتیجه مصرف هر سری ساخت به صورت جداگانه است:
+
+| فیلد | نوع | توضیح |
+|------|-----|-------|
+| `productSerial` | string | سری ساخت |
+| `consumptionResult` | bool | نتیجه‌ی مصرف سری ساخت؛ `true` یعنی موفق |
+
 ```json
 {
   "successful": true,
-  "value": true,
+  "value": [
+    {
+      "productSerial": "3852489025529",
+      "consumptionResult": true
+    }
+  ],
   "messages": null
 }
 ```

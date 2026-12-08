@@ -1,5 +1,4 @@
 ﻿using AutoMapper;
-using Silo.Application;
 
 namespace Silo.Pages.Reports;
 public partial class Inventory
@@ -9,9 +8,33 @@ public partial class Inventory
     public SaveInventoryByEpcsCommand UploadCommand = new();
     public List<UserDropDownableDto> Users;
     public List<GetAllWarehousesVm> Warehouses;
+    public List<GetAllProductTypeVm> Types;
+    public List<GetAllProductGroupVm> Groups;
+    public List<GetAllProductSizeTitleAndCodeVm> Sizes;
+    public List<GetAllProductQcsVm> Qcs;
+    public List<string> DynamicFieldColumns = new();
+
+    private static string GetDynamicValue(string properties, string field)
+    {
+        if (string.IsNullOrWhiteSpace(properties))
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            return Newtonsoft.Json.Linq.JToken.Parse(properties)[field]?.ToString() ?? string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
     public List<GetAllInventoryVm> Inventories;
     public List<string> InventorySerials;
     public List<GetAllInventoryBySerialVm> InventoriesBySerial;
+    public List<GetInventoryResultTagVm> UnregisteredEpcs = new();
+    public List<GetAllDynamicFieldVm> DynamicFields = new();
 
     [Inject] public IMapper Mapper { get; set; }
     [Inject] public RfidConnectApi Api { get; set; }
@@ -29,6 +52,19 @@ public partial class Inventory
         Users = Mapper.Map<List<ApplicationUser>, List<UserDropDownableDto>>(applicationUsers.Where(p => p.IsActive).ToList());
 
         Warehouses = await FormalCache.GetWarehouses();
+        Types = await FormalCache.GetTypes();
+        Groups = await FormalCache.GetGroups();
+        Sizes = await FormalCache.GetSizes();
+        Qcs = await FormalCache.GetQcs();
+
+        DynamicFields = (await Api.PostAsyncByUri<List<GetAllDynamicFieldVm>>("wms/document", "SGetDynamicFieldsByActionTypeId",
+                new KeyValuePair<string, object>("actionTypeId", 0))).Value ?? new();
+
+        DynamicFieldColumns = DynamicFields
+            .Where(p => p.ActionType == 0 && p.FieldShowColumn)
+            .Select(p => p.Title)
+            .Distinct()
+            .ToList();
 
         IsLoading = false;
     }
@@ -74,6 +110,8 @@ public partial class Inventory
 
         Inventories = null;
 
+        UnregisteredEpcs = new();
+
         UploadCommand = new();
     }
 
@@ -90,6 +128,10 @@ public partial class Inventory
         InventoriesBySerial = (await Api.PostAsyncByContext<List<GetAllInventoryBySerialVm>>("SReportInventoryBySerial"
             , new GetAllInventoryBySerialVmContext()
             , new KeyValuePair<string, object>("request", request))).Value;
+
+        UnregisteredEpcs = (await Api.PostAsyncByContext<List<GetInventoryResultTagVm>>("SReportInventoryUnregisteredEpcs"
+            , new GetInventoryResultTagVmContext()
+            , new KeyValuePair<string, object>("request", request))).Value ?? new();
 
         IsFiltersShown = false;
 
@@ -215,6 +257,11 @@ public partial class Inventory
         {
             search.TechnicalCode = Request.TechnicalCode;
         }
+
+        search.ProductType = string.IsNullOrEmpty(Request.ProductType) ? "-1" : Request.ProductType;
+        search.ProductGroup = string.IsNullOrEmpty(Request.ProductGroup) ? "-1" : Request.ProductGroup;
+        search.ProductSize = string.IsNullOrEmpty(Request.ProductSize) ? "-1" : Request.ProductSize;
+        search.ProductStatus = string.IsNullOrEmpty(Request.ProductStatus) ? "-1" : Request.ProductStatus;
 
         return search;
     }

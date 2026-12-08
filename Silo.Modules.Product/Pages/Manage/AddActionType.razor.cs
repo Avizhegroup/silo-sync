@@ -1,5 +1,7 @@
 ﻿using AutoMapper;
 using Newtonsoft.Json;
+using Silo.Application;
+using Silo.Application.Shared.Features;
 using Silo.Shared.Components;
 
 namespace Silo.Modules.Product.Pages;
@@ -14,7 +16,11 @@ public partial class AddActionType
     public List<GetAllDocumentStatusVm> DocumentStatuses;
     public List<GetAllWarehouseTypesDto> Warehouses { get; set; }
     public List<GetAllActionTypeControlsDto> ActionControls;
+    public List<GetAllProductTypeVm> Types;
+    public bool IsChangeTagLocation { get; set; }
+    public bool IsCodeReadOnly { get; set; }
 
+    [Inject] public IFormalDataCache FormalCache { get; set; }
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public IMapper Mapper { get; set; }
     [CascadingParameter] public DialogFactory Dialog { get; set; }
@@ -23,10 +29,20 @@ public partial class AddActionType
     public Modal ModalMessage { get; set; }
     public Modal ModalActionControls { get; set; }
 
+    public List<ActionTypeKindItem> ActionTypeKinds { get; set; } = new()
+    {
+    new() { Value = ActionTypeKindEnum.Movement, Title = "جابجایی" },
+    new() { Value = ActionTypeKindEnum.Register, Title = "رجیستر" }
+    };
 
     public async Task OnRefreshClick(MouseEventArgs e)
     {
         Request = new();
+
+        IsChangeTagLocation = false;
+
+        IsCodeReadOnly = false;
+
     }
 
     protected override async Task SiloInitializer()
@@ -45,6 +61,8 @@ public partial class AddActionType
         ActionControls = (await Api.SendAsyncObjectByUri<GetAllActionTypeControlsVm>(HttpMethod.Get
          , "ActionTypeControls/GetAll")).Value.List;
 
+        Types = await FormalCache.GetTypes();
+
         IsLoading = false;
     }
 
@@ -62,28 +80,50 @@ public partial class AddActionType
 
     public async Task OnValidSubmit(EditContext context)
     {
+
+        if (Request.ActionTypeKind == ActionTypeKindEnum.Register)
+        {
+            if (Request.ChoosenToWarehouseTypes.Count == 0)
+            {
+                Notification.Show("انتخاب نوع انبار مقصد الزامی است.", "error");
+                return;
+            }
+        }
+        else if (Request.ActionTypeKind == ActionTypeKindEnum.Movement)
+        {
+            if (Request.ChoosenFromWarehouseTypes.Count == 0 ||
+                Request.ChoosenToWarehouseTypes.Count == 0)
+            {
+                Notification.Show(
+                    "انتخاب نوع انبار مبدأ و مقصد الزامی است.",
+                    "error");
+
+                return;
+            }
+        }
+
         IsLoading = true;
 
         BuildActiveControlsJson();
 
+        Request.ChangeTagLocation = IsChangeTagLocation ? 1 : 0;
+
+        if (Request.ActionTypeKind == ActionTypeKindEnum.Register)
+        {
+            Request.ChoosenFromWarehouseTypes.Clear();
+        }
+
         if (Request.Id.HasNoValue())
         {
-            bool CheckCode = (await Api.SendAsyncObjectByUri<GetActionTypeByCodeVm>(HttpMethod.Get, "ActionType/CheckCode", Request)).Value.Result;
-
-            if (CheckCode)
-            {
-                Notification.Show(TextResources.APP_StringKeys_Validation_Code_Uniqueness
-                , "error");
-                return;
-            }
-
             var result = (await Api.SendAsyncObjectByUri<CreateNewActionTypeVm>(HttpMethod.Post
                , "ActionType/Create"
-               , Request)).Value.Result;
+               , Request)).Value;
 
-            if (result > 0)
+            if (result.Result > 0)
             {
-                Request.Id = result; 
+                Request.Id = result.Result;
+
+                Request.Code = result.Code;
 
                 await ReloadActionTypes();
 
@@ -125,13 +165,49 @@ public partial class AddActionType
         Request.ActiveControls = JsonConvert.SerializeObject(dict);
     }
 
-    public async Task OnSelectType(GetAllActionTypesDto actiontype)
+    public async Task OnSelectType(GetAllActionTypesDto actiontype, bool isCopy = false)
     {
         Request = Mapper.Map<CreateNewActionTypeCommand>(actiontype);
 
-        if (!string.IsNullOrWhiteSpace(actiontype.From))
+        if (isCopy)
         {
-            var fromCodes = actiontype.From.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            Request.Id = default;
+
+            Request.Code = null;
+
+            IsCodeReadOnly = false;
+        }
+        else
+        {
+            IsCodeReadOnly = true;
+        }
+
+        Request.ActionTypeKind = Enum.IsDefined(
+            typeof(ActionTypeKindEnum),
+            actiontype.ActionTypeKind)
+                ? (ActionTypeKindEnum)actiontype.ActionTypeKind
+                : ActionTypeKindEnum.Movement;
+        IsChangeTagLocation = actiontype.ChangeTagLocation == 1;
+
+        if (Request.ActionTypeKind == ActionTypeKindEnum.Movement && !string.IsNullOrWhiteSpace(actiontype.From))
+        {
+            var fromCodes = actiontype.From.Split(
+                ',',
+                StringSplitOptions.RemoveEmptyEntries);
+
+            Request.ChoosenFromWarehouseTypes = Warehouses
+                .Where(w => fromCodes.Contains(w.Code))
+                .Select(w => w.Code!)
+                .ToList();
+        }
+
+        if (Request.ActionTypeKind == ActionTypeKindEnum.Movement &&
+        !string.IsNullOrWhiteSpace(actiontype.From))
+        {
+            var fromCodes = actiontype.From.Split(
+                ',',
+                StringSplitOptions.RemoveEmptyEntries);
+
             Request.ChoosenFromWarehouseTypes = Warehouses
                 .Where(w => fromCodes.Contains(w.Code))
                 .Select(w => w.Code!)
@@ -140,7 +216,10 @@ public partial class AddActionType
 
         if (!string.IsNullOrWhiteSpace(actiontype.To))
         {
-            var toCodes = actiontype.To.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            var toCodes = actiontype.To.Split(
+                ',',
+                StringSplitOptions.RemoveEmptyEntries);
+
             Request.ChoosenToWarehouseTypes = Warehouses
                 .Where(w => toCodes.Contains(w.Code))
                 .Select(w => w.Code!)
@@ -218,6 +297,10 @@ public partial class AddActionType
 
             Request = new CreateNewActionTypeCommand();
 
+            IsChangeTagLocation = false;
+
+            IsCodeReadOnly = false;
+
             Notification.Show(TextResources.APP_StringKeys_Alert_Success
                 , "success");
         }
@@ -258,5 +341,15 @@ public partial class AddActionType
          Request.ChoosenActionControls
              .Select(code => ActionControls.First(c => c.Code == code).Name))
      : string.Empty;
+
+    private void OnActionTypeKindChanged()
+    {
+        if (Request.ActionTypeKind != ActionTypeKindEnum.Movement)
+        {
+            IsChangeTagLocation = false;
+
+            Request.ChangeTagLocation = 0;
+        }
+    }
 
 }

@@ -1,4 +1,4 @@
-@page "/report/inventoryconflicts"
+﻿@page "/report/inventoryconflicts"
 @inherits SiloBasePage
 @namespace Silo.Pages.Reports
 @using Silo.Application.Features;
@@ -28,7 +28,8 @@
                                                          @bind-Value="Request.User"
                                                          DefaultText="@TextResources.APP_StringKeys_NotChoosed"
                                                          Width="200px"
-                                                         Class="drop-all">
+                                                         Class="drop-all"
+                                                         Filterable="true">
                                     </TelerikDropDownList>
                                     <label style="margin-right: 17px;">@TextResources.APP_StringKeys_FromDate :</label>
                                     <DatePicker InputClass=" input-search-span-lg pointer "
@@ -61,7 +62,7 @@
                                     <label style="margin-right:10px;">@TextResources.APP_StringKeys_ProductCode :</label>
                                     <TelerikTextBox @bind-Value="Request.ProductCode" Class="form-control input-search-span-lg pointer"
                                                     Width="200px!important"></TelerikTextBox>
-                                    <button type="button" class="btn btn-light" @onclick="async ()=> await ProductCodeModal.Show()">
+                                    <button type="button" class="btn btn-light" @onclick="async () => await ProductCodeModal.Show()">
                                         <MaterialIcon IconName="@MaterialIconsHelper.Checklist_rtl"></MaterialIcon>
                                     </button>
                                     <label style="margin-right: 10px;">@TextResources.APP_StringKeys_Chart_Regcode :</label>
@@ -83,16 +84,18 @@
                                                          @bind-Value="Request.Size"
                                                          DefaultText="@TextResources.APP_StringKeys_NotChoosed"
                                                          Width="200px"
-                                                         Class="drop-all">
+                                                         Class="drop-all"
+                                                         Filterable="true">
                                     </TelerikDropDownList>
-                                    <label style="margin-right: 47px;">@TextResources.APP_StringKeys_ProductType :</label>
+                                    <label style="margin-right: 52px;">@TextResources.APP_StringKeys_ProductType :</label>
                                     <TelerikDropDownList Data="Types"
                                                          TextField="Title"
                                                          ValueField="Code"
                                                          @bind-Value="Request.Type"
                                                          DefaultText="@TextResources.APP_StringKeys_NotChoosed"
                                                          Width="200px"
-                                                         Class="drop-all">
+                                                         Class="drop-all"
+                                                         Filterable="true">
                                     </TelerikDropDownList>
                                     <label style="margin-right: 10px;">@TextResources.APP_StringKeys_Chart_Qc :</label>
                                     <TelerikDropDownList Data="Qcs"
@@ -101,7 +104,18 @@
                                                          @bind-Value="Request.Qc"
                                                          DefaultText="@TextResources.APP_StringKeys_NotChoosed"
                                                          Width="200px"
-                                                         Class="drop-all">
+                                                         Class="drop-all"
+                                                         Filterable="true">
+                                    </TelerikDropDownList>
+                                    <label style="margin-right: 10px;">@TextResources.APP_StringKeys_ProductGroup :</label>
+                                    <TelerikDropDownList Data="Groups"
+                                                         TextField="Title"
+                                                         ValueField="Code"
+                                                         @bind-Value="Request.Group"
+                                                         DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                                         Width="200px"
+                                                         Class="drop-all"
+                                                         Filterable="true">
                                     </TelerikDropDownList>
                                 </div>
                             </TabStripTab>
@@ -216,6 +230,10 @@
                         <td class="td-style">@product.ProductCode</td>
                         <td class="td-style">@product.ProductName</td>
                         <td class="td-style">@product.TechnicalCode</td>
+                        <td class="td-style">@product.TypeTitle</td>
+                        <td class="td-style">@product.GroupTitle</td>
+                        <td class="td-style">@product.SizeTitle</td>
+                        <td class="td-style">@product.StatusTitle</td>
                         <td class="td-style">@(string.Join("| ", product.LocationList))</td>
                         <td class="td-style">@product.Count</td>
                         <td class="td-style">@product.SumCount</td>
@@ -228,14 +246,14 @@
                         <td class="td-style">@product.ConflictSumCountAccounting</td>
                         <td class="td-style">@product.ConflictSumCountReality</td>
                         <td class="td-style">
-                            <button @onclick="async ()=> await OnShortageConflictModalOpen(product)"
+                            <button @onclick="async () => await OnShortageConflictModalOpen(product)"
                                     class="btn-dt-1 btn-success tr-buttom btn">
                                 @TextResources.APP_StringKeys_Count
                                 @product.Details.Count(p => p.Status.Contains("کسری"))
                             </button>
                         </td>
                         <td class="td-style">
-                            <button @onclick="async ()=> await OnExtraConflictModalOpen(product)"
+                            <button @onclick="async () => await OnExtraConflictModalOpen(product)"
                                     class="btn-dt-1 btn-success tr-buttom btn">
                                 @TextResources.APP_StringKeys_Count
                                 @product.Details.Count(p => p.Status.Contains("اضافی"))
@@ -252,6 +270,11 @@
                         <TelerikButton Icon="@FontIcon.DetailSection" OnClick="OnClickDetails" Class="btn-primary">
                             همه ی جزئیات
                         </TelerikButton>
+                        <button type="button"
+                                class="btn @(UnregisteredTags.Any() ? "btn-danger" : "btn-info")"
+                                @onclick="OnUnregisteredTagsClick">
+                            @TextResources.APP_StringKeys_No_Register : @UnregisteredTags.Count
+                        </button>
                     </GridToolBarTemplate>
                     <GridExport>
                         <GridExcelExport AllPages="true" FileName="@PageTitle" />
@@ -267,6 +290,18 @@
                         <GridColumn Field="@nameof(GetInventoryConflictsVm.TechnicalCode)"
                                     Title="@TextResources.APP_StringKeys_Chart_Regcode"
                                     Width="120px"></GridColumn>
+                        <GridColumn Field="@nameof(GetInventoryConflictsVm.TypeTitle)"
+                                    Title="@TextResources.APP_StringKeys_ProductType"
+                                    Width="110px"></GridColumn>
+                        <GridColumn Field="@nameof(GetInventoryConflictsVm.GroupTitle)"
+                                    Title="@TextResources.APP_StringKeys_ProductGroup"
+                                    Width="110px"></GridColumn>
+                        <GridColumn Field="@nameof(GetInventoryConflictsVm.SizeTitle)"
+                                    Title="@TextResources.APP_StringKeys_Product_Size"
+                                    Width="90px"></GridColumn>
+                        <GridColumn Field="@nameof(GetInventoryConflictsVm.StatusTitle)"
+                                    Title="@TextResources.APP_StringKeys_Chart_Qc"
+                                    Width="90px"></GridColumn>
                         <GridColumn Field="@nameof(GetInventoryConflictsVm.Locations)"
                                     Title="@TextResources.APP_StringKeys_Zones"
                                     Width="85px"></GridColumn>
@@ -294,7 +329,7 @@
                                     Title="@TextResources.APP_StringKeys_Inventory_SumCount"
                                     Width="130px">
                         </GridColumn>
-                         <GridColumn Field="@nameof(GetInventoryConflictsVm.ConflictCount)"
+                        <GridColumn Field="@nameof(GetInventoryConflictsVm.ConflictCount)"
                                     Title="@TextResources.APP_StringKeys_Count_Conflicts"
                                     Width="115px">
                         </GridColumn>
@@ -428,13 +463,6 @@
         </div>
     }
 </div>
-
-<TelerikLoaderContainer Visible="IsLoading"
-                        LoaderPosition="@LoaderPosition.End"
-                        LoaderType="LoaderType.InfiniteSpinner"
-                        Text="@TextResources.APP_StringKeys_Loading">
-</TelerikLoaderContainer>
-
 <Modal Buttons="ModalButtons.OKClose"
        ModalTitle="@TextResources.APP_StringKeys_Details"
        @ref="ModalDetailsAll"
@@ -443,7 +471,7 @@
        OkBtnText="@TextResources.APP_StringKeys_Ok">
     <ModalBodyContentHtml>
         <div class="text-align-center">
-            <TelerikGrid Data="AllDetails"
+            <TelerikGrid @key="DynamicFieldColumns.Count" Data="AllDetails"
                          PageSize="10"
                          Navigable="true"
                          Pageable="true"
@@ -465,6 +493,10 @@
                             @TextResources.APP_StringKeys_Details
                         </a>
                     </td>
+                    @foreach (var field in DynamicFieldColumns)
+                    {
+                        <td class="td-style td-dt">@GetDynamicValue(details.ProductProperties, field)</td>
+                    }
                 </RowTemplate>
                 <GridColumns>
                     <GridColumn Field="@nameof(GetInventoryConflictDetailsVm.ProductSerial)" Width="160px"
@@ -484,6 +516,10 @@
                     <GridColumn Field="@nameof(GetInventoryConflictDetailsVm.Status)" Width="80px"
                                 Title="@TextResources.APP_StringKeys_Field_Status"></GridColumn>
                     <GridColumn Width="60px"></GridColumn>
+                    @foreach (var column in DynamicFieldColumns)
+                    {
+                        <GridColumn Field="@nameof(GetInventoryConflictDetailsVm.ProductProperties)" Title="@column" Width="100px" Sortable="false"></GridColumn>
+                    }
                 </GridColumns>
                 <GridToolBarTemplate>
                     <GridCommandButton Command="ExcelExport" Icon="@FontIcon.FileExcel" Class="green-excel">
@@ -505,24 +541,11 @@
         </div>
     </ModalBodyContentHtml>
 </Modal>
-
 <ProductCodeModal @ref="ProductCodeModal"
                   OnClickProductCode="OnClickProductCode">
 </ProductCodeModal>
-
-@{
-    var conflictType = ProductFixConflicts.IsExtraConflict
-                ? TextResources.APP_StringKeys_Extra
-                : TextResources.APP_StringKeys_Shortage;
-
-    var productCode = ProductFixConflicts?.ProductCode;
-    var productName = ProductFixConflicts?.ProductName;
-
-    var modalTitle = $"{TextResources.APP_StringKeys_Conflict} {conflictType} کد: {productCode} شرح کالا: {productName}";
-}
-
 <Modal Buttons="ModalButtons.No"
-       ModalTitle="@modalTitle"
+       ModalTitle="@GetModalTitle()"
        @ref="ModalFixConflicts"
        Size="ModalSize.ExtraLarge">
     <ModalBodyContentHtml>
@@ -548,7 +571,7 @@
                                     Width="200px!important"></TelerikTextBox>
                     <button type="button"
                             class="btn btn-light"
-                            @onclick="async ()=> await LocationModal.Show()"
+                            @onclick="async () => await LocationModal.Show()"
                             style="margin-left: 18px;">
                         <MaterialIcon IconName="Checklist_rtl"></MaterialIcon>
                     </button>
@@ -579,7 +602,7 @@
 
             </div>
             <div class="text-align-center">
-                <TelerikGrid @ref="DetailsGridRef"
+                <TelerikGrid @key="DynamicFieldColumns.Count" @ref="DetailsGridRef"
                              Data="FilteredDetails"
                              PageSize="5"
                              Navigable="true"
@@ -601,6 +624,10 @@
                         <td class="td-style td-dt">@details.Date.ToNormalPersianDate()</td>
                         <td class="td-style td-dt">@details.DestinationTitle</td>
                         <td class="td-style td-dt">@details.Zone</td>
+                        @foreach (var field in DynamicFieldColumns)
+                        {
+                            <td class="td-style td-dt">@GetDynamicValue(details.ProductProperties, field)</td>
+                        }
                         <td class="td-style td-dt">
                             <a href="/report/taghistory/@details.ProductSerial"
                                target="_blank"
@@ -645,6 +672,10 @@
                                     Title="@TextResources.APP_StringKeys_Warehouse"></GridColumn>
                         <GridColumn Field="@nameof(GetInventoryConflictDetailsVm.Zone)" Width="80px"
                                     Title="@TextResources.APP_StringKeys_Zone"></GridColumn>
+                        @foreach (var column in DynamicFieldColumns)
+                        {
+                            <GridColumn Field="@nameof(GetInventoryConflictDetailsVm.ProductProperties)" Title="@column" Width="100px" Sortable="false"></GridColumn>
+                        }
                         <GridColumn Width="60px"></GridColumn>
                     </GridColumns>
                     <GridAggregates>
@@ -690,13 +721,10 @@
         </div>
     </ModalFooterHtmlWhitoutCloseBtn>
 </Modal>
-
-
 <LocationModal @ref="LocationModal"
                WarehouseCode="@Request.Warehouse"
                OnClickLocationWithZone="OnChooseDestinationZoneClick">
 </LocationModal>
-
 <Modal Buttons="ModalButtons.OKClose"
        ModalTitle="@TextResources.APP_StringKeys_Choose_Warehouse"
        @ref="ModalWarehouses"
@@ -730,3 +758,32 @@
         </div>
     </ModalBodyContentHtml>
 </Modal>
+<Modal Buttons="ModalButtons.No"
+       ModalTitle="EPC"
+       @ref="ModalUnregisteredTags"
+       Size="ModalSize.ExtraLarge">
+    <ModalBodyContentHtml>
+        <div class="text-align-center">
+            <TelerikGrid Data="UnregisteredTags"
+                         PageSize="10"
+                         Pageable="true"
+                         Sortable="true">
+                <GridColumns>
+                    <GridColumn Field="@nameof(GetInventoryResultTagVm.Epc)" Title="EPC" />
+                    <GridColumn Field="@nameof(GetInventoryResultTagVm.InventoryZone)" Title="@TextResources.APP_StringKeys_Warehouse" />
+                    <GridColumn Field="@nameof(GetInventoryResultTagVm.InventoryDate)" Title="@TextResources.APP_StringKeys_Inventory_DateTime" />
+                </GridColumns>
+                <GridToolBarTemplate>
+                    <GridCommandButton Command="ExcelExport" Icon="@FontIcon.FileExcel" Class="green-excel">
+                        @TextResources.APP_StringKeys_ExportExcel
+                    </GridCommandButton>
+                </GridToolBarTemplate>
+            </TelerikGrid>
+        </div>
+    </ModalBodyContentHtml>
+</Modal>
+<TelerikLoaderContainer Visible="IsLoading"
+                        LoaderPosition="@LoaderPosition.End"
+                        LoaderType="LoaderType.InfiniteSpinner"
+                        Text="@TextResources.APP_StringKeys_Loading">
+</TelerikLoaderContainer>

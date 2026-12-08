@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Silo.Application.Contracts;
@@ -60,35 +60,97 @@ public class SendChatMessageHandler(
             };
         }
 
+        // SiloAiClient reports any non-success response as a result carrying only StatusCode (no
+        // conversation id, no text). Treating that like a normal answer used to overwrite the saved
+        // conversation id with Guid.Empty and store an empty reply, which broke the conversation
+        // for every following message. A failed turn must leave the stored session untouched.
+        if (result.StatusCode is not null)
+        {
+            logger.LogWarning(
+                "Silo AI returned {StatusCode} for user {UserId}, sessionId {SessionId}",
+                (int)result.StatusCode, request.UserId, request.SessionId);
+
+            return new SendChatMessageVm
+            {
+                ResponseText = FallbackErrorMessage,
+                SessionId = request.SessionId
+            };
+        }
+
+
         var conversationId = result.ConversationId;
 
         var priceUsage = result.PriceUsage;
 
+        var tokenUsage = result.TokenUsage ?? new ChatTokenUsageDto();
+
+        var hasChart = AiCommandTools.TryExtractChartBlock(
+            result.ResponseText ?? string.Empty,
+            out var cleanResponseText,
+            out var chartType,
+            out var chartQuery);
+
         var sqlCommands = new List<string>();
-
         var searchCommands = new List<string>();
+        var configCommands = new List<string>();
 
-        var cleanResponseText = AiCommandTools.StripSqlBlocks(result.ResponseText ?? string.Empty, sqlCommands);
+        cleanResponseText = AiCommandTools.StripSqlBlocks(
+            cleanResponseText,
+            sqlCommands);
 
-        cleanResponseText = AiCommandTools.StripSearchBlocks(cleanResponseText, searchCommands);
+        cleanResponseText = AiCommandTools.StripSearchBlocks(
+            cleanResponseText,
+            searchCommands);
+
+        cleanResponseText = AiCommandTools.StripConfigBlocks(
+            cleanResponseText,
+            configCommands);
+
+        AiReportCommandType? reportType = hasChart ? chartType : null;
 
         var searchResults = new List<List<object>>();
-
         var sqlResults = new List<List<object>>();
 
-        if (sqlCommands.Count > 0)
+       
+
+        if (hasChart)
         {
             try
             {
-                var data = DataTableTools.DataTableToObjects( dataAccess.SqlDataAdapter(sqlCommands[0]));
+                var data = DataTableTools.DataTableToObjects(
+                    dataAccess.SqlDataAdapter(chartQuery));
 
                 sqlResults.Add(data);
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex,"Failed to execute SQL command from AI response for user {UserId}", request.UserId);
+                logger.LogWarning(
+                    ex,
+                    "Failed to execute chart SQL command from AI response for user {UserId}",
+                    request.UserId);
             }
         }
+        else if (sqlCommands.Count > 0)
+        {
+            try
+            {
+                var data = DataTableTools.DataTableToObjects(
+                    dataAccess.SqlDataAdapter(sqlCommands[0]));
+
+                sqlResults.Add(data);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Failed to execute SQL command from AI response for user {UserId}",
+                    request.UserId);
+            }
+        }
+
+        // ------------------------------------
+        // 2. Search / Send result to Agent
+        // ------------------------------------
 
         if (searchCommands.Count > 0)
         {
@@ -96,7 +158,8 @@ public class SendChatMessageHandler(
 
             try
             {
-                var data = DataTableTools.DataTableToObjects(dataAccess.SqlDataAdapter(searchCommands[0]));
+                var data = DataTableTools.DataTableToObjects(
+                    dataAccess.SqlDataAdapter(searchCommands[0]));
 
                 searchResults.Add(data);
 
@@ -104,7 +167,6 @@ public class SendChatMessageHandler(
 
                 try
                 {
-
                     var finalResult = await siloAiClient.SendFinalAnswerAsync(
                         conversationId,
                         request.Message,
@@ -117,9 +179,7 @@ public class SendChatMessageHandler(
                         finalResult.ResponseText.HasValue())
                     {
                         var finalSqlCommands = new List<string>();
-
                         var finalSearchCommands = new List<string>();
-
                         var finalConfigCommands = new List<string>();
 
                         var finalText = AiCommandTools.StripSqlBlocks(
@@ -130,28 +190,55 @@ public class SendChatMessageHandler(
                             finalText,
                             finalSearchCommands);
 
+                        finalText = AiCommandTools.StripConfigBlocks(
+                            finalText,
+                            finalConfigCommands);
+
                         if (finalText.HasValue())
                         {
                             cleanResponseText = finalText;
 
-                            conversationId = finalResult.ConversationId;
+                            if (finalResult.ConversationId != Guid.Empty)
+                                conversationId = finalResult.ConversationId;
 
                             finalAnswerGenerated = true;
                         }
 
                         if (finalResult.PriceUsage.HasValue)
                         {
-                            priceUsage = (priceUsage ?? 0m) + finalResult.PriceUsage.Value;
+                            priceUsage = (priceUsage ?? 0m)
+                                + finalResult.PriceUsage.Value;
+                        }
+
+                        // ثبت Token مصرف‌شده توسط درخواست دوم Agent
+                        if (finalResult.TokenUsage is not null)
+                        {
+                            tokenUsage.InputTokenCount +=
+                                finalResult.TokenUsage.InputTokenCount;
+
+                            tokenUsage.OutputTokenCount +=
+                                finalResult.TokenUsage.OutputTokenCount;
+
+                            tokenUsage.CachedInputTokenCount +=
+                                finalResult.TokenUsage.CachedInputTokenCount;
+
+                            tokenUsage.TotalTokenCount +=
+                                finalResult.TokenUsage.TotalTokenCount;
                         }
                     }
                     else
                     {
-                        logger.LogWarning("Silo AI final-answer generation returned no usable response for user {UserId}", request.UserId);
+                        logger.LogWarning(
+                            "Silo AI final-answer generation returned no usable response for user {UserId}",
+                            request.UserId);
                     }
                 }
                 catch (Exception ex)
                 {
-                    logger.LogWarning(ex,"Silo AI final-answer generation failed after Search execution for user {UserId}", request.UserId);
+                    logger.LogWarning(
+                        ex,
+                        "Silo AI final-answer generation failed after Search execution for user {UserId}",
+                        request.UserId);
                 }
 
                 if (data.Count == 0 && !finalAnswerGenerated)
@@ -163,13 +250,25 @@ public class SendChatMessageHandler(
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex,"Failed to execute Search command for user {UserId}", request.UserId);
+                logger.LogWarning(
+                    ex,
+                    "Failed to execute Search command for user {UserId}",
+                    request.UserId);
 
                 cleanResponseText = cleanResponseText.HasNoValue()
                     ? "اجرای جستجو با خطا مواجه شد."
                     : $"{cleanResponseText}\n\nاجرای جستجو با خطا مواجه شد.";
             }
         }
+
+        if (configCommands.Count > 0)
+        {
+            logger.LogInformation(
+                "Received {ConfigCommandCount} CONFIG command(s) from AI for user {UserId}",
+                configCommands.Count,
+                request.UserId);
+        }
+
 
         state.ConversationId = conversationId;
 
@@ -266,6 +365,7 @@ public class SendChatMessageHandler(
             SessionId = sessionId,
             SqlCommandsResults = sqlResults,
             QueryId = aiQuery?.Id,
+            ReportType = reportType
             SearchCommandsResults = searchResults
         };
     }

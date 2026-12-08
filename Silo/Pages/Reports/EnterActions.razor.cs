@@ -936,7 +936,7 @@ public partial class EnterActions
 
             foreach (var field in DynamicFields.Where(p => p.FieldType == DynamicFieldType.HeaderData))
             {
-                if (field.ValueType == DynamicFieldValueType.TextBox)
+                if (field.ValueType is DynamicFieldValueType.TextBox or DynamicFieldValueType.Barcode)
                 {
 
                     Filters.Add(new()
@@ -1050,7 +1050,7 @@ public partial class EnterActions
                     continue;
                 }
 
-                var warehouses = Warehouses.Where(p => p.OperationalType == Enum.Parse<DestinationOperationalType>(warehouseType))
+                var warehouses = Warehouses.Where(p => p.OperationalType == Convert.ToInt32(warehouseType))
                                            .ToList();
 
                 foreach (var warehouse in warehouses)

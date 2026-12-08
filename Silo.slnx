@@ -40,7 +40,6 @@
     <Project Path="Silo.Api/Silo.Api.csproj" />
   </Folder>
   <Folder Name="/src/Presentation/Service/">
-    <Project Path="Silo.Bot.Support/Silo.Bot.Support.csproj" Id="71e575c3-51c7-429f-a6f0-746470a3ebce" />
     <Project Path="Silo.Jobs.Win/Silo.Jobs.Win.csproj" />
   </Folder>
   <Folder Name="/src/Presentation/UI/" />
@@ -68,10 +67,16 @@
     <Project Path="Silo.Source/Silo.Source.csproj" />
   </Folder>
   <Folder Name="/Solution Items/Docs/" />
+  <Folder Name="/Solution Items/Docs/3rd Party API/">
+    <File Path="Docs/TeamYar.README.md" />
+  </Folder>
   <Folder Name="/Solution Items/Docs/AI/">
     <File Path="Docs/RAG-Chat-Guide.md" />
   </Folder>
   <Folder Name="/Solution Items/Docs/Pages/" />
+  <Folder Name="/Solution Items/Docs/Pages/InventoryConflicts/">
+    <File Path="Docs/InventoryConflicts.md" />
+  </Folder>
   <Folder Name="/Solution Items/Docs/Pages/Warehouse/" />
   <Folder Name="/Solution Items/Docs/Pages/Warehouse/ImageAnalize/">
     <File Path="Docs/ImageAnalize.md" />

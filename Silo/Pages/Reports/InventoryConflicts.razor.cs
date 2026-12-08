@@ -1,6 +1,5 @@
 ﻿using AutoMapper;
 using System.Text.Json;
-using System.Collections.Concurrent;
 
 namespace Silo.Pages.Reports;
 public partial class InventoryConflicts
@@ -16,6 +15,8 @@ public partial class InventoryConflicts
     public List<GetAllProductQcsVm> Qcs;
     public List<UserDropDownableDto> Users;
     public List<GetAllProductTypeVm> Types;
+    public List<GetAllProductGroupVm> Groups;
+    public List<string> DynamicFieldColumns = new();
     public List<GetAllWarehousesVm> Warehouses;
     public List<ReportDataItem> WarehouseItems = new();
     public List<GetAllProductSizeTitleAndCodeVm> Sizes;
@@ -27,6 +28,8 @@ public partial class InventoryConflicts
     public List<GetWarehouseProductsVm> TagsInWarehouse;
     public List<GetWarehouseProductsVm> Accounting;
     public List<GetInventoryResultTagVm> TagsReadedInInventory;
+    public List<GetInventoryResultTagVm> UnregisteredTags = new();
+    public Modal ModalUnregisteredTags { get; set; }
     public List<GetInventoryConflictsVm> Result = new();
     public SaveFixedConflictsCommand FixConflictCommand = new();
     public bool IsAllProductConflictSelected = false;
@@ -70,6 +73,17 @@ public partial class InventoryConflicts
         Sizes = await FormalCache.GetSizes();
 
         Types = await FormalCache.GetTypes();
+
+        Groups = await FormalCache.GetGroups();
+
+        var dynamicFields = (await Api.PostAsyncByUri<List<GetAllDynamicFieldVm>>("wms/document", "SGetDynamicFieldsByActionTypeId",
+            new KeyValuePair<string, object>("actionTypeId", 0))).Value ?? new();
+
+        DynamicFieldColumns = dynamicFields
+            .Where(p => p.ActionType == 0 && p.FieldShowColumn)
+            .Select(p => p.Title)
+            .Distinct()
+            .ToList();
 
         Warehouses = await FormalCache.GetWarehouses();
 
@@ -124,7 +138,7 @@ public partial class InventoryConflicts
                    , new GetWarehouseProductsVmContext()
                    , new KeyValuePair<string, object>("search", request))).Value;
 
-            TagsReadedInInventory = (await Api.PostAsyncByContext<List<GetInventoryResultTagVm>>("SSearchInventoryTags"
+            TagsReadedInInventory = (await Api.PostAsyncByContext<List<GetInventoryResultTagVm>>("SSearchInventoryTagsForWeb"
                     , new GetInventoryResultTagVmContext()
                     , new KeyValuePair<string, object>("search", request))).Value;
         }
@@ -137,9 +151,18 @@ public partial class InventoryConflicts
 
         CalculateSummaries();
 
+        UnregisteredTags = (await Api.PostAsyncByContext<List<GetInventoryResultTagVm>>("SSearchUnregisteredInventoryTags"
+                , new GetInventoryResultTagVmContext()
+                , new KeyValuePair<string, object>("search", request))).Value ?? new();
+
         IsFiltersShown = false;
 
         IsLoading = false;
+    }
+
+    public async Task OnUnregisteredTagsClick(MouseEventArgs e)
+    {
+        await ModalUnregisteredTags.Open(e);
     }
 
     public async Task OnClickClear(MouseEventArgs e)
@@ -163,6 +186,8 @@ public partial class InventoryConflicts
         Accounting = null;
 
         TagsReadedInInventory = null;
+
+        UnregisteredTags = new();
 
         CalculateSummaries(0);
 
@@ -857,6 +882,8 @@ public partial class InventoryConflicts
             search.Type = Request.Type;
         }
 
+        search.Group = Request.Group.HasNoValue() ? "-1" : Request.Group;
+
         if (Request.Warehouse.HasNoValue())
         {
             search.Warehouse = "-1";
@@ -940,27 +967,41 @@ public partial class InventoryConflicts
         }
     }
 
+    // Must stay sequential: the accumulated fields and lists are plain (non thread-safe) members,
+    // and parallel updates made the totals differ between runs.
     private void CheckConflicts()
-     {
-        var productCodeToResultMap = new ConcurrentDictionary<string, GetInventoryConflictsVm>(
-            Result.GroupBy(p => p.ProductCode).ToDictionary(g => g.Key, g => g.First())
-        );
-        var productSerialToInventoryMap = new ConcurrentDictionary<string, GetInventoryResultTagVm>(
-            TagsReadedInInventory.GroupBy(p => p.ProductSerial).ToDictionary(g => g.Key, g => g.First())
-        );
+    {
+        var productCodeToResultMap = new Dictionary<string, GetInventoryConflictsVm>();
 
-        TagsInWarehouse.AsParallel().ForAll(rfid =>
+        var productSerialToInventoryMap = TagsReadedInInventory
+            .GroupBy(p => p.ProductSerial)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var warehouseSerials = TagsInWarehouse.Select(p => p.ProductSerial).ToHashSet();
+
+        var inventoryByProductCode = TagsReadedInInventory.ToLookup(p => p.ProductCode);
+
+        foreach (var rfid in TagsInWarehouse)
         {
-            var c = productCodeToResultMap.GetOrAdd(rfid.ProductCode, _ => new GetInventoryConflictsVm
+            if (!productCodeToResultMap.TryGetValue(rfid.ProductCode, out var c))
             {
-                ProductCode = rfid.ProductCode,
-                ProductName = rfid.ProductTitle,
-                Qc = rfid.Qc,
-                ProductSize = rfid.ProductSize,
-                Locations = rfid.Zones,
-                LocationList = new List<string> { rfid.ThisTagZone },
-                TechnicalCode = rfid.RegCode
-            });
+                c = new GetInventoryConflictsVm
+                {
+                    ProductCode = rfid.ProductCode,
+                    ProductName = rfid.ProductTitle,
+                    Qc = rfid.Qc,
+                    TypeTitle = rfid.TypeTitle,
+                    GroupTitle = rfid.GroupTitle,
+                    SizeTitle = rfid.SizeTitle,
+                    StatusTitle = rfid.StatusTitle,
+                    ProductSize = rfid.ProductSize,
+                    Locations = rfid.Zones,
+                    LocationList = new List<string> { rfid.ThisTagZone },
+                    TechnicalCode = rfid.RegCode
+                };
+
+                productCodeToResultMap[rfid.ProductCode] = c;
+            }
 
             if (!c.LocationList.Contains(rfid.ThisTagZone))
             {
@@ -994,22 +1035,28 @@ public partial class InventoryConflicts
                 ContractStatus = rfid.ContractStatus,
                 DestinationTitle = rfid.DestinationTitle,
                 Place = rfid.Place,
+                ProductProperties = rfid.ProductProperties,
                 Status = tagInInventory == null ? "مغایرت کسری" : string.Empty
             });
-        });
+        }
 
-        TagsReadedInInventory.AsParallel().ForAll(b =>
+        foreach (var b in TagsReadedInInventory)
         {
-            if (TagsInWarehouse.Any(p => p.ProductSerial.Equals(b.ProductSerial)))
+            if (warehouseSerials.Contains(b.ProductSerial))
             {
-                return;
+                continue;
             }
 
-            var mainResult = productCodeToResultMap.GetOrAdd(b.ProductCode, _ => new GetInventoryConflictsVm
+            if (!productCodeToResultMap.TryGetValue(b.ProductCode, out var mainResult))
             {
-                ProductCode = b.ProductCode,
-                ProductName = b.ProductName
-            });
+                mainResult = new GetInventoryConflictsVm
+                {
+                    ProductCode = b.ProductCode,
+                    ProductName = b.ProductName
+                };
+
+                productCodeToResultMap[b.ProductCode] = mainResult;
+            }
 
             mainResult.ConflictCount++;
             mainResult.CountInventory++;
@@ -1029,13 +1076,21 @@ public partial class InventoryConflicts
                 ContractStatus = b.ContractStatus,
                 DestinationTitle = b.DestinationTitle,
                 Place = b.Place,
+                ProductProperties = b.ProductProperties,
                 Status = "مغایرت اضافی"
             });
-        });
+        }
 
-        if (Accounting.Any())
+        // Aggregate accounting rows per product so the result does not depend on row order
+        var accountingRows = Accounting
+            .GroupBy(p => p.ProductCode)
+            .Select(g => (First: g.First(), ProductCount: g.Sum(p => p.ProductCount), RealityCount: g.Sum(p => p.RealityCount)))
+            .OrderBy(p => p.First.ProductCode, StringComparer.Ordinal)
+            .ToList();
+
+        if (accountingRows.Count > 0)
         {
-            Accounting.AsParallel().ForAll(accountingRow =>
+            foreach (var (accountingRow, accountingCount, realityCount) in accountingRows)
             {
                 if (!productCodeToResultMap.TryGetValue(accountingRow.ProductCode, out var tagInResult))
                 {
@@ -1045,71 +1100,83 @@ public partial class InventoryConflicts
                         ProductName = accountingRow.ProductTitle,
                         TechnicalCode = accountingRow.RegCode,
                         ProductSize = accountingRow.ProductSize,
-                        SumCountAccounting = accountingRow.ProductCount,
-                        ConflictSumCountAccounting = accountingRow.ProductCount,
-                        ConflictSumCountReality = accountingRow.RealityCount,
+                        TypeTitle = accountingRow.TypeTitle,
+                        GroupTitle = accountingRow.GroupTitle,
+                        SizeTitle = accountingRow.SizeTitle,
+                        StatusTitle = accountingRow.StatusTitle,
+                        SumCountAccounting = accountingCount,
+                        SumCountReality = realityCount,
+                        ConflictSumCountAccounting = -accountingCount,
+                        ConflictSumCountReality = -realityCount,
                         Details = new List<GetInventoryConflictDetailsVm>
                         {
                             new GetInventoryConflictDetailsVm
                             {
                                 ProductCode = accountingRow.ProductCode,
                                 ProductName = accountingRow.ProductTitle,
-                                ProductCount = accountingRow.ProductCount,
+                                ProductCount = accountingCount,
                                 RegCode = accountingRow.RegCode,
                                 Status = "مغایرت کالایی حسابداری"
                             }
                         }
                     };
 
-                    productCodeToResultMap.TryAdd(tagInResult.ProductCode, tagInResult);
+                    productCodeToResultMap[tagInResult.ProductCode] = tagInResult;
 
-                    return;
+                    continue;
                 }
 
-                var tagInInventories = TagsReadedInInventory
-                    .Where(p => p.ProductCode.Equals(accountingRow.ProductCode))
+                var tagInInventories = inventoryByProductCode[accountingRow.ProductCode]
                     .DistinctBy(p => p.Epc)
                     .ToList();
 
                 if (!tagInInventories.Any())
                 {
-                    tagInResult.SumCountAccounting += accountingRow.ProductCount;
-                    tagInResult.ConflictSumCountAccounting -= accountingRow.ProductCount;
+                    tagInResult.SumCountAccounting += accountingCount;
+                    tagInResult.ConflictSumCountAccounting -= accountingCount;
                     tagInResult.Details.ForEach(d => d.Status += $" -  مغایرت کالایی حسابداری");
 
-                    tagInResult.SumCountReality += accountingRow.RealityCount;
-                    tagInResult.ConflictSumCountReality -= accountingRow.RealityCount;
+                    tagInResult.SumCountReality += realityCount;
+                    tagInResult.ConflictSumCountReality -= realityCount;
                     tagInResult.Details.ForEach(d => d.Status += $" -  مغایرت کالایی شمارش فیزیکی");
                 }
                 else
                 {
-                    tagInResult.SumCountAccounting += accountingRow.ProductCount;
-                    var diff = tagInInventories.Sum(p => p.ProductCount) - accountingRow.ProductCount;
+                    var inventorySum = tagInInventories.Sum(p => p.ProductCount);
+
+                    tagInResult.SumCountAccounting += accountingCount;
+                    var diff = inventorySum - accountingCount;
 
                     if (diff != 0)
                     {
-                        tagInResult.ConflictSumCountAccounting = diff;
+                        tagInResult.ConflictSumCountAccounting += diff;
                         tagInResult.Details.ForEach(d => d.Status += $" -  مغایرت مقداری حسابداری");
                     }
 
-                    tagInResult.SumCountReality += accountingRow.RealityCount;
-                    diff = tagInInventories.Sum(p => p.ProductCount) - accountingRow.RealityCount;
+                    tagInResult.SumCountReality += realityCount;
+                    diff = inventorySum - realityCount;
 
                     if (diff != 0)
                     {
-                        tagInResult.ConflictSumCountReality = diff;
-                        tagInResult.Details.ForEach(d => d.Status += $" -  مغایرت مقداری حسابداری");
+                        tagInResult.ConflictSumCountReality += diff;
+                        tagInResult.Details.ForEach(d => d.Status += $" -  مغایرت مقداری شمارش فیزیکی");
                     }
                 }
+            }
+        }
 
-              
-                   
-            });
+        foreach (var item in productCodeToResultMap.Values)
+        {
+            item.Details = item.Details
+                .OrderBy(p => p.ProductSerial, StringComparer.Ordinal)
+                .ToList();
+
+            item.LocationList.Sort(StringComparer.Ordinal);
         }
 
         Result = productCodeToResultMap.Values
             .Where(p => p.ProductCode.HasValue())
-            .OrderBy(p => p.ProductCode)
+            .OrderBy(p => p.ProductCode, StringComparer.Ordinal)
             .ToList();
     }
 
@@ -1212,6 +1279,35 @@ public partial class InventoryConflicts
             }
         }
         #endregion
+    }
+
+    private static string GetDynamicValue(string properties, string field)
+    {
+        if (string.IsNullOrWhiteSpace(properties))
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            return Newtonsoft.Json.Linq.JToken.Parse(properties)[field]?.ToString() ?? string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    private string GetModalTitle()
+    {
+        var conflictType = ProductFixConflicts.IsExtraConflict
+            ? TextResources.APP_StringKeys_Extra
+            : TextResources.APP_StringKeys_Shortage;
+
+        var productCode = ProductFixConflicts?.ProductCode;
+        var productName = ProductFixConflicts?.ProductName;
+
+        return $"{TextResources.APP_StringKeys_Conflict} {conflictType} کد: {productCode} شرح کالا: {productName}";
     }
     #endregion
 }

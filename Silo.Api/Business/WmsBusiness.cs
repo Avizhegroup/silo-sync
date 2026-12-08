@@ -3,18 +3,15 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks.Dataflow;
 using AutoMapper;
-using DocumentFormat.OpenXml.Spreadsheet;
 using EFCore.BulkExtensions;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using RTools_NTS.Util;
 using Silo.Api.Hubs;
 using Silo.Api.Services;
 using Silo.Api.Tools;
-using Silo.Application;
 using Silo.Application.Contracts;
 using Silo.Domains.Entities;
 using Silo.Domains.Entities.Api;
@@ -2662,7 +2659,7 @@ WHERE        (tbl_Tags.TagEpc IN ({string.Join(", ", epcList.ToArray())} )) ";
                             _tempEpcForLengthCheck.Replace(_tempEpcForLengthCheck, _tempEpcForLengthCheck.Substring(0, 24));
                         }
                     }
-                 
+
                     where = @$"((tbl_Tags.TagEpc IN ({((epcList != null) ? "'" + string.Join("','", epcList.ToArray()) + "'" : "''")})) ) OR (tbl_Tags.TagEpc2 IN ({((epcList != null) ? "'" + string.Join("','", epcList.ToArray()) + "'" : "''")})) and (tbl_Tags.TagEpc <>'')";
                 }
                 else if (serialList is not null && serialList.Any() && serialList[0] != "")
@@ -4705,7 +4702,7 @@ FROM            tbl_Tags RIGHT OUTER JOIN
                          tbl_ProductType ON tbl_Products.ProductType = tbl_ProductType.ProductTypeCode LEFT OUTER JOIN
                          tbl_ProductStatus ON tbl_Products.ProductStatus = tbl_ProductStatus.ProductStatusCode ON tbl_Print.ProductCode = tbl_Products.ProductCode   
 WHERE        (tbl_Print.PrintActionId = @PrintActionId)
-ORDER BY tbl_Print.ProductSerial
+ORDER BY tbl_Print.Id
 ";
         dtProductInfo = dataAccess.SqlDataAdapter(command,
             new KeyValuePair<string, object>("PrintActionId", PrintActionId));
@@ -5771,7 +5768,7 @@ ORDER BY F.ProductSerial;
                 //    PersianCalendar pc = new PersianCalendar();
                 //    serial = pc.GetMonth(DateTime.Now).ToString().Trim().PadLeft(2, '0') + pc.GetDayOfMonth(DateTime.Now).ToString().PadLeft(2, '0') + pc.GetHour(DateTime.Now).ToString().PadLeft(2, '0') + pc.GetMinute(DateTime.Now).ToString().PadLeft(2, '0') + pc.GetSecond(DateTime.Now).ToString().PadLeft(2, '0') + pc.GetMilliseconds(DateTime.Now).ToString().PadLeft(2, '0').Substring(0, 2) + serial;
                 //}
-                
+
                 serial = (serial.Length > 12) ? serial.Trim().Substring(serial.Length - 12, 12) : serial.Trim().PadLeft(12, '0');
 
                 newSerial = productCode + serial;
@@ -5890,7 +5887,7 @@ WHERE        (tbl_Products.ProductCode = @ProductCode) "
             WhereKey += " ProductCode = '" + ProductCode + "' ";
         }
 
-        if(ProductSerial!="")
+        if (ProductSerial != "")
         {
             WhereKey += ((WhereKey != "") ? " AND " : "") + (" ProductSerial = '" + ProductSerial + "' ");
 
@@ -5898,7 +5895,7 @@ WHERE        (tbl_Products.ProductCode = @ProductCode) "
 
         var command = "SELECT        TOP (1) ProductSerial FROM tbl_Tags " + ((WhereKey != "") ? " where " + WhereKey : "") + "  ORDER BY Id DESC ";
 
-        var LastSerial = (dataAccess.SqlDataReaders(command)!=null)? dataAccess.SqlDataReaders(command)[0].Value.ToString():"";
+        var LastSerial = (dataAccess.SqlDataReaders(command) != null) ? dataAccess.SqlDataReaders(command)[0].Value.ToString() : "";
 
         if (LastSerial != "")
         {
@@ -5934,7 +5931,7 @@ WHERE        (tbl_Products.ProductCode = @ProductCode) "
             }
         }
         return LastSerial;
-         
+
     }
 
     public int SRegisterByCodeCount(string[] epcs
@@ -8501,9 +8498,15 @@ ORDER BY MovementActionDate, MovementActionTime
             whereString += $" tbl_Tags.fld_ProductPropertyCId  = N'{search.Size}' ";
         }
 
+        if (search.Group.NotEquals("-1"))
+        {
+            whereString += string.IsNullOrEmpty(whereString) ? " " : " AND ";
+            whereString += $" tbl_Tags.fld_ProductGroup  = N'{search.Group}' ";
+        }
+
         var cmd = $@"
-         SELECT COALESCE(tbl_Tags.ProductCode, N'')			        AS ProductCode
-			   ,COALESCE (tbl_Products.ProductTitle, N'')			AS ProductTitle
+		 SELECT COALESCE(tbl_Tags.ProductCode, N'')			        AS ProductCode
+			   ,{InventoryProductTitlesSql}			   ,COALESCE (tbl_Products.ProductTitle, N'')			AS ProductTitle
 			   ,COALESCE (tbl_Products.ProductTechnicalCode, N'')	AS RegCode
 			   ,COALESCE (tbl_Products.ProductStatus, N'')			AS Qc
 			   ,COALESCE (tbl_Products.ProductSize, N'')			AS ProductSize
@@ -8525,6 +8528,7 @@ ORDER BY MovementActionDate, MovementActionTime
 	           WHERE tbl_Tags.ProductSerial = Tags.ProductSerial
 	           ),N'') AS [DestinationTitle]
                ,COALESCE(tbl_Tags.TagInDestinationId,N'') AS Place
+               ,tbl_Tags.ProductProperties AS ProductProperties
                FROM tbl_Products RIGHT OUTER JOIN tbl_Tags ON tbl_Products.ProductCode = tbl_Tags.ProductCode "
                + (whereString.HasNoValue() ? "" : $" WHERE {whereString}") +
                "ORDER BY tbl_Tags.ProductCode";
@@ -8580,6 +8584,12 @@ ORDER BY MovementActionDate, MovementActionTime
             }
         }
 
+        if (search.Group.NotEquals("-1"))
+        {
+            whereString += string.IsNullOrEmpty(whereString) ? " " : " AND ";
+            whereString += $" tbl_Products.fld_ProductGroup = N'{search.Group}' ";
+        }
+
         string cmd = $"""
             SELECT  COALESCE(tbl_Products.ProductCode, N'')						 AS [ProductCode],
             		COALESCE(tbl_Products.ProductTitle, N'')					 AS [ProductTitle],
@@ -8587,7 +8597,11 @@ ORDER BY MovementActionDate, MovementActionTime
             		COALESCE(tbl_Products.ProductSize, N'')						 AS [ProductSize],
             		COALESCE(tbl_Products.ProductTechnicalCode, N'')			 AS [Regcode],
             		COALESCE(tbl_CustomerAccountingData.fld_CADProductCount, 0)	 AS [ProductCount],
-                    COALESCE(tbl_CustomerAccountingData.fld_CADRealityCount, 0)	 AS [RealityCount]
+                    COALESCE(tbl_CustomerAccountingData.fld_CADRealityCount, 0)	 AS [RealityCount],
+                    COALESCE((SELECT TOP(1) t.ProductTypeTitle FROM tbl_ProductType AS t WHERE t.ProductTypeCode = tbl_Products.ProductType), N'') AS TypeTitle,
+                    COALESCE((SELECT TOP(1) g.fld_ProductGroupTitle FROM tbl_ProductGroup AS g WHERE g.fld_ProductGroupCode = tbl_Products.fld_ProductGroup), N'') AS GroupTitle,
+                    COALESCE((SELECT TOP(1) s.fld_ProductPropertyCTitle FROM tbl_ProductPropertyC AS s WHERE s.fld_ProductPropertyCId = tbl_Products.ProductSize), tbl_Products.ProductSize, N'') AS SizeTitle,
+                    COALESCE((SELECT TOP(1) q.ProductStatusTitle FROM tbl_ProductStatus AS q WHERE q.ProductStatusCode = tbl_Products.ProductStatus), N'') AS StatusTitle
             FROM    tbl_CustomerAccountingData INNER JOIN tbl_Products ON tbl_CustomerAccountingData.fld_CADProductCode = tbl_Products.ProductCode
             {(whereString.HasValue() ? "WHERE " + whereString : "")}
             """;
@@ -8595,9 +8609,24 @@ ORDER BY MovementActionDate, MovementActionTime
         return dataAccess.SqlDataAdapter(cmd);
     }
 
-    public DataTable SSearchInventoryTags(InventoryRequest search)
+    public DataTable SSearchUnregisteredInventoryTags(InventoryRequest search)
     {
-        string whereStringSubQuery = "";
+        search.ProductCode = "-1";
+        search.Type = "-1";
+        search.Size = "-1";
+        search.Qc = "-1";
+        search.Group = "-1";
+        search.TechnicalCode = "-1";
+
+        return SSearchInventoryTagsForWeb(search, true);
+    }
+
+    public DataTable SSearchInventoryTags(InventoryRequest search)
+        => SSearchInventoryTagsForWeb(search, false);
+
+    public DataTable SSearchInventoryTagsForWeb(InventoryRequest search, bool onlyUnregistered)
+    {
+        string whereStringSubQuery = onlyUnregistered ? " tbl_Tags.TagEpc IS NULL " : "";
 
         if (search.InventoryHeaderId.NotEquals("-1"))
         {
@@ -8684,6 +8713,12 @@ ORDER BY MovementActionDate, MovementActionTime
             whereStringSubQuery += $" tbl_Tags.ProductStatus = N'{search.Qc}' ";
         }
 
+        if (search.Group.NotEquals("-1"))
+        {
+            whereStringSubQuery += string.IsNullOrEmpty(whereStringSubQuery) ? " " : " AND ";
+            whereStringSubQuery += $" tbl_Tags.fld_ProductGroup = N'{search.Group}' ";
+        }
+
         if (search.TechnicalCode.NotEquals("-1"))
         {
             if (search.TechnicalCodeLike)
@@ -8699,7 +8734,7 @@ ORDER BY MovementActionDate, MovementActionTime
         }
 
         //COALESCE(tbl_Tags.TagRegisterShamsiUnixDate,N'')AS [Date]
-        string command = """
+        string command = $"""
             SELECT distinct	tbl_InventoryTags.fld_InventoryDate			    AS [InventoryDate],
             		tbl_InventoryTags.fld_InventoryHeaderId			AS [InventoryHeaderId],
             		tbl_InventoryTags.fld_InventoryStoreCode		AS [InventoryZone],
@@ -8716,7 +8751,9 @@ ORDER BY MovementActionDate, MovementActionTime
                     FROM tbl_Destination RIGHT OUTER JOIN tbl_Tags AS Tags ON tbl_Destination.DestinationCode = Tags.TagInDestinationId
                     WHERE tbl_Tags.ProductSerial = Tags.ProductSerial
                     ),N'') AS [DestinationTitle],
-                    COALESCE(tbl_Tags.TagInDestinationId,N'') AS Place
+                    COALESCE(tbl_Tags.TagInDestinationId,N'') AS Place,
+                    CAST(tbl_Tags.ProductProperties AS nvarchar(max)) AS ProductProperties,
+                    {InventoryProductTitlesSql}
             FROM	tbl_InventoryTags LEFT JOIN tbl_Tags ON tbl_Tags.TagEpc = tbl_InventoryTags.fld_InventoryTagEPC
             """;
 
@@ -10059,6 +10096,10 @@ FROM            tbl_TagsMovement RIGHT OUTER JOIN
                         filter.SqlWhereCommand = "Tags.ProductCode";
                         break;
 
+                    case "ProductSerial":
+                        filter.SqlWhereCommand = "Tags.ProductSerial";
+                        break;
+
                     case "TechnicalCode":
                         filter.SqlWhereCommand = "tbl_Products.ProductTechnicalCode";
                         break;
@@ -10768,7 +10809,7 @@ ORDER BY
         {
             return first + (string.IsNullOrEmpty(next) ? string.Empty : (",N'" + next + "'"));
         }).Remove(0, 1);
- 
+
         // deviceId =0 ? kiosk / deviceId =1 ? android
         if (RegisterProperties != "")
         {
@@ -10807,7 +10848,7 @@ ORDER BY
         foreach (string _tagEpc in epcList)
         {
             string tagEpc = _tagEpc;
-             
+
 
             if (tagEpc.Contains(","))
             {
@@ -10816,7 +10857,7 @@ ORDER BY
                 tagEpc2 = TemptagEpc[1];
             }
 
-            if(tagEpc.Length>24)
+            if (tagEpc.Length > 24)
             {
                 tagEpc = tagEpc.Substring(0, 24);
             }
@@ -10927,7 +10968,7 @@ ORDER BY
                         parameters.Add(new("ProductSize", _DtPrintData.Rows[0]["ProductSize"].ToString()));
                         parameters.Add(new("ProductRegCode", _DtPrintData.Rows[0]["ProductRegCode"].ToString()));
                         parameters.Add(new("ProductContractType", _DtPrintData.Rows[0]["ProductContractType"].ToString()));
-                        parameters.Add(new("Location",(LocationCode=="")? _DtPrintData.Rows[0]["Location"].ToString(): LocationCode));
+                        parameters.Add(new("Location", (LocationCode == "") ? _DtPrintData.Rows[0]["Location"].ToString() : LocationCode));
                         parameters.Add(new("DocumentId", _DtPrintData.Rows[0]["DocumentId"].ToString()));
                         parameters.Add(new("TagEpc", tagEpc.Trim()));
                         parameters.Add(new("TagRegisterShamsiUnixDate", DateTimeTools.GetUnixPersianTime()));
@@ -10975,7 +11016,7 @@ ORDER BY
                                 string MovementActionDesc = "ورود خودکار به انبار بعد از رجیستر";
 
                                 string DocumentID = _DtPrintData.Rows[0]["DocumentId"].ToString();
-                                SSaveMovementAction2("-1", "-1", _DtPrintData.Rows[0]["WareHouseCode"].ToString(), "0", username, "0", JToken.FromObject(_DtPrintData.Rows[0]["ProductProperties"].ToString()),(LocationCode=="")? _DtPrintData.Rows[0]["Location"].ToString(): LocationCode, MovementActionDesc, DocumentID, "0", new List<string>()
+                                SSaveMovementAction2("-1", "-1", _DtPrintData.Rows[0]["WareHouseCode"].ToString(), "0", username, "0", JToken.FromObject(_DtPrintData.Rows[0]["ProductProperties"].ToString()), (LocationCode == "") ? _DtPrintData.Rows[0]["Location"].ToString() : LocationCode, MovementActionDesc, DocumentID, "0", new List<string>()
                                     {
                                         productSerial
                                     }, new List<int>()
@@ -10996,9 +11037,9 @@ ORDER BY
                     {
                         var commandUpdateTbl_Tag = @"UPDATE tbl_Tags SET 
                                                     TagEpc = @TagEpc,    
-                                                    TagEpc2 = @TagEpc2,"+
-                                                    ((LocationCode!="")?" TagZone='"+ LocationCode + "', ":" ")
-                                                   +@" ProjectCode = ( SELECT TOP ( 1 ) ProjectCode FROM tbl_Print WHERE ( ProductSerial = @ProductSerial ) ORDER BY Id DESC ),
+                                                    TagEpc2 = @TagEpc2," +
+                                                    ((LocationCode != "") ? " TagZone='" + LocationCode + "', " : " ")
+                                                   + @" ProjectCode = ( SELECT TOP ( 1 ) ProjectCode FROM tbl_Print WHERE ( ProductSerial = @ProductSerial ) ORDER BY Id DESC ),
                                                     ProductCode = ( SELECT TOP ( 1 ) ProductCode FROM tbl_Print WHERE ( ProductSerial = @ProductSerial ) ORDER BY Id DESC ),
                                                     ProductName = ( SELECT TOP ( 1 ) ProductName FROM tbl_Print WHERE ( ProductSerial = @ProductSerial ) ORDER BY Id DESC ),
                                                     ProductCount = ( SELECT TOP ( 1 ) ProductCount FROM tbl_Print WHERE ( ProductSerial = @ProductSerial ) ORDER BY Id DESC ),
@@ -11519,7 +11560,7 @@ ORDER BY
         List<KeyValuePair<string, KeyValuePair<string, object>[]>> commands = new();
 
         string actionTypeStr = "-1";
-        ActionType  ActionTypeData;
+        ActionType ActionTypeData;
 
         string ActionTypeChangeTagLocation = "0";
 
@@ -11552,7 +11593,7 @@ WHERE        (tbl_UHF_ReaderLog.fld_InventoryId = @LogGateActionId)   AND (tbl_U
                 actionTypeStr = GetActionType(ActionSourceLocation, ActionDestinationLocation).ToString();
             }
 
-              ActionTypeData = apiContext.ActionTypes.FirstOrDefault(p => p.Code == int.Parse(actionTypeStr));
+            ActionTypeData = apiContext.ActionTypes.FirstOrDefault(p => p.Code == int.Parse(actionTypeStr));
             ActionTypeChangeTagLocation = ActionTypeData?.ChangeTagLocation.ToString();
 
             if (_listProductSerials.Length > 5)
@@ -11934,11 +11975,11 @@ WHERE        (tbl_UHF_ReaderLog.fld_InventoryId = @LogGateActionId)   AND (tbl_U
             if (ActionDestinationLocation.NotEquals("-1"))
             {
                 parameters4.Add(new("StCd", (int)_listAllWarehouseDto.FirstOrDefault(p => p.DestinationCode == ActionDestinationLocation).OperationalType));
-               
+
                 parameters4.Add(new("DestId", ActionDestinationLocation));
 
-              
-                if(ActionTypeChangeTagLocation=="1")
+
+                if (ActionTypeChangeTagLocation == "1")
                 {
                     AllowChangeLocationTag = true;
                     if ((ActionDestinationZoneCode != null && ActionDestinationZoneCode != "" && ActionDestinationZoneCode != "-1" && ActionDestinationZoneCode != "0"))
@@ -11961,11 +12002,11 @@ WHERE        (tbl_UHF_ReaderLog.fld_InventoryId = @LogGateActionId)   AND (tbl_U
                 }
 
 
-                    commandUpdateTagStatus = string.Format(@" UPDATE tbl_Tags SET TagStatus= @StCd, TagInActionId = @ActId, TagInDestinationId = @DestId " + ((AllowChangeLocationTag) ? @",TagZone=@TagZone" : " ") + " WHERE (ProductSerial IN (" + ListProductSerials + "))");
+                commandUpdateTagStatus = string.Format(@" UPDATE tbl_Tags SET TagStatus= @StCd, TagInActionId = @ActId, TagInDestinationId = @DestId " + ((AllowChangeLocationTag) ? @",TagZone=@TagZone" : " ") + " WHERE (ProductSerial IN (" + ListProductSerials + "))");
             }
             else
             {
-                commandUpdateTagStatus = string.Format(@" UPDATE tbl_Tags SET TagInActionId = @ActId "+ ((AllowChangeLocationTag)?@",TagZone=@TagZone":" " )+"  WHERE (ProductSerial IN (" + ListProductSerials + "))");
+                commandUpdateTagStatus = string.Format(@" UPDATE tbl_Tags SET TagInActionId = @ActId " + ((AllowChangeLocationTag) ? @",TagZone=@TagZone" : " ") + "  WHERE (ProductSerial IN (" + ListProductSerials + "))");
             }
 
             parameters4.Add(new("ActId", actionId));
@@ -13085,7 +13126,7 @@ SUBSTRING(TagRegisterShamsiUnixDate,0,5)+'/'+SUBSTRING(TagRegisterShamsiUnixDate
                 var propsToken = new JObject
                 {
                     ["DocumentId"] = "",
-                    ["LocationCode"] =( locations.Count>0 )? locations[i]:"",
+                    ["LocationCode"] = (locations.Count > 0) ? locations[i] : "",
                     ["ProductProductionLine"] = "",
                     ["ProductProductionShift"] = "",
                     ["ProductProperties"] = "",
@@ -13147,7 +13188,7 @@ SUBSTRING(TagRegisterShamsiUnixDate,0,5)+'/'+SUBSTRING(TagRegisterShamsiUnixDate
 
                     string location;
 
-                    if (command.Location is not null 
+                    if (command.Location is not null
                         && command.Location.Any())
                     {
                         location = command.Location[i];
@@ -15169,8 +15210,8 @@ WHERE        (ProductCode = '" + code + "') AND (TagRegisterShamsiUnixDate LIKE 
          , int maxCap
          , string zoneCode
          , string location
-         , DestinationOperationalType warehouseType
-         , bool zoneCodeLike = false) 
+         , int warehouseType
+         , bool zoneCodeLike = false)
     {
         logger.LogInformation("SSearchZone" + Environment.NewLine
                             + "productCode" + productCode + Environment.NewLine
@@ -15252,11 +15293,11 @@ LEFT JOIN tbl_Destination ON tbl_Destination.DestinationCode = tbl_Zones.ZoneSto
             whereString += $" tbl_Zones.ZoneStoreCode = N'{location}' ";
         }
 
-        if (warehouseType != DestinationOperationalType.NotSpecified)
+        if (warehouseType != -1)
         {
             if (!string.IsNullOrEmpty(whereString))
                 whereString += " AND ";
-            whereString += $" tbl_Zones.DestinationDesc = N'{(int)warehouseType}' ";
+            whereString += $" tbl_Zones.DestinationDesc = N'{warehouseType}' ";
         }
 
         if (!string.IsNullOrEmpty(whereString))
@@ -16421,7 +16462,7 @@ WHERE        (tbl_ProductPlacementMissions.fld_PPMStatus IN (0, 1)) " + ((pPMId 
     #endregion
 
     public DataTable SFindTagsProduct(string productSerial, string productCode,
-        string productTechCode, string statusCode, string fromDate, string toDate, string ProductSize, string ProductType, string InspectStatus, string DestinationCode,string DynamicField,string userToken)
+        string productTechCode, string statusCode, string fromDate, string toDate, string ProductSize, string ProductType, string InspectStatus, string DestinationCode, string DynamicField, string userToken)
     {
         if (fromDate != "-1")
             fromDate = fromDate.Replace("/", "").PadRight(14, '0');
@@ -16517,14 +16558,14 @@ WHERE        (tbl_ProductPlacementMissions.fld_PPMStatus IN (0, 1)) " + ((pPMId 
         }
 
 
-        if (!DynamicField.Equals("-1") && !DynamicField.Equals("")&& DynamicField.Contains("&"))
+        if (!DynamicField.Equals("-1") && !DynamicField.Equals("") && DynamicField.Contains("&"))
         {
-            
+
             var DynamicField_Key = DynamicField.Split("&")[0];
             var DynamicField_value = DynamicField.Split("&")[1];
             if (!whereString.Equals(""))
                 whereString += " AND";
-            whereString +=  $"JSON_VALUE(tbl_Tags.ProductProperties,N'$.\"{DynamicField_Key}\"') like N'%{DynamicField_value}%'";
+            whereString += $"JSON_VALUE(tbl_Tags.ProductProperties,N'$.\"{DynamicField_Key}\"') like N'%{DynamicField_value}%'";
         }
 
         cmd += (whereString != string.Empty ? " Where " + whereString : "");
@@ -17697,7 +17738,25 @@ WHERE        (fld_TUTParentSerial = N'{NextUnitLevelSerial}'))         where (fl
         return true;
     }
 
+    public string GetLatestNextlevelProductUnitbyEpc(string epc)
+    {
+        string command = $"""
+                        SELECT TOP (1) fld_TUTSerial
+            FROM   tbl_TagsUnitTree
+            WHERE (fld_TUTEPC = N'{epc}')
+            """;
 
+        var dataRow = dataAccess.SqlDataAdapter(command);
+
+        if (dataRow != null && dataRow.Rows.Count > 0)
+        {
+            return dataRow.Rows[0].ItemArray[0].ToString();
+        }
+        else
+        {
+            return "";
+        }
+    }
 
     public bool SIdentifyPallets
 (
@@ -17713,13 +17772,13 @@ WHERE        (fld_TUTParentSerial = N'{NextUnitLevelSerial}'))         where (fl
     string? ActionActiveControls = "",
     string? TruckCrossId = "",
     DateTime? saveDateTime = null,
-    string? gpsLog  = "")
+    string? gpsLog = "")
     {
-         string _tagZone = "";
-        if(DestinationCode.Contains("&"))
+        string _tagZone = "";
+        if (DestinationCode.Contains("&"))
         {
             var _destination_temp = DestinationCode.Split("&")[0];
-            _tagZone= DestinationCode.Split("&")[1];
+            _tagZone = DestinationCode.Split("&")[1];
             DestinationCode = _destination_temp;
         }
         if (GateType == "_SEND_PRODUCT_TO_GATE_")
@@ -17745,8 +17804,8 @@ WHERE        (fld_TUTParentSerial = N'{NextUnitLevelSerial}'))         where (fl
                 SGetProductsInfoByEpcsForAction(listTags, listSerial, deviceId, invCodTarget, GateType, DestinationCode, true, false, saveDateTime);
 
 
-                var cmd = " Update tbl_UHF_ReaderLog SET fld_TagSelectedFlag = 1 WHERE (fld_InventoryId = " + invCodTarget + ")  AND  fld_ProductSerial IN ("+ ProductSerialListForSendToGate + ")";
-                dataAccess.CmdSqlExecuteNonQuery(cmd );
+                var cmd = " Update tbl_UHF_ReaderLog SET fld_TagSelectedFlag = 1 WHERE (fld_InventoryId = " + invCodTarget + ")  AND  fld_ProductSerial IN (" + ProductSerialListForSendToGate + ")";
+                dataAccess.CmdSqlExecuteNonQuery(cmd);
             }
 
         }
@@ -17889,11 +17948,11 @@ WHERE        (fld_TUTParentSerial = N'{NextUnitLevelSerial}'))         where (fl
                     UsageId = tag,
                     AdditionalData = JsonConvert.SerializeObject(new
                     {
-                        ActionTypeTitle = actionTypes.FirstOrDefault(p=> p.Code.ToString() == GateType)?.Title,
+                        ActionTypeTitle = actionTypes.FirstOrDefault(p => p.Code.ToString() == GateType)?.Title,
                     })
                 });
             }
-            
+
 
             apiContext.SaveChanges();
         }
@@ -18100,11 +18159,26 @@ FROM            tbl_UHF_ReaderLog LEFT OUTER JOIN
     }
 
 
-    public string SSaveNewInventoryHeaderId(  string[] StoreCodeList, string deviceId,  DateTime? saveDateTime,string UserCode)
+    public string SSaveNewInventoryHeaderId(string[] StoreCodeList, string deviceId, string UserCode, string Description)
     {
 
+        string StoreCodes = string.Join(",", StoreCodeList);
+        var invHeader = @" INSERT INTO tbl_InventoryHeader
+                                                          (  fld_InventoryDate, fld_InventoryTime, fld_InventoryUserId,fld_InventoryStoreCodes,fld_InventoryDescription)
+                                 VALUES        ( @Date,@Time,@UserId,@InventoryStoreCodes,@InventoryDescription)                                   ";
 
-        return "555";
+
+        DateTime saveDateTime = DateTime.Now;
+        var Result = dataAccess.CmdSqlExecuteNonQuery(invHeader
+                , new KeyValuePair<string, object>("Date", PersianCalendarTools.GregorianToPersian(saveDateTime))
+                , new KeyValuePair<string, object>("UserId", UserCode)
+                , new KeyValuePair<string, object>("InventoryStoreCodes", StoreCodes)
+                , new KeyValuePair<string, object>("InventoryDescription", Description)
+                , new KeyValuePair<string, object>("Time", saveDateTime.ToString("HH:mm"))
+                );
+
+
+        return (Result > 0) ? SGetNextInventoryHeaderId().ToString() : "-1";
     }
     public bool SSaveInventoryWithDesc(int header, string store, string deviceId, string[] data, string desc, DateTime? saveDateTime = null)
     {
@@ -18122,26 +18196,7 @@ FROM            tbl_UHF_ReaderLog LEFT OUTER JOIN
             var item = splited[i].Split('=');
             descDic.Add(item[0].Trim(), item[1].Trim());
         }
-        var checkInvHeader = " SELECT Count(*) FROM tbl_InventoryHeader WHERE fld_InventoryHeaderId = " + header;
-        var check = (int)dataAccess
-            .SqlDataAdapter(checkInvHeader).Select()[0].ItemArray[0] > 0;
-        if (!check)
-        {
-            var invHeader = @"
-                                 SET IDENTITY_INSERT tbl_InventoryHeader ON;  
-                                 INSERT INTO tbl_InventoryHeader
-                                                          (fld_InventoryHeaderId, fld_InventoryDate, fld_InventoryTime, fld_InventoryUserId)
-                                 VALUES        (@HeaderId,@Date,@Time,@UserId)
-                                 SET IDENTITY_INSERT tbl_InventoryHeader OFF; ";
-            var parameters = new List<KeyValuePair<string, object>>();
 
-            parameters.Add(new("HeaderId", header));
-            parameters.Add(new("Date", PersianCalendarTools.GregorianToPersian(saveDateTime)));
-            parameters.Add(new("UserId", deviceId));
-            parameters.Add(new("Time", saveDateTime.Value.ToString("HH:mm")));
-            childrenCommands.Add(new(invHeader, parameters.ToArray()));
-
-        }
         var headerEpcsCmd = " SELECT fld_InventoryTagEPC FROM tbl_InventoryTags WHERE fld_InventoryHeaderId = " + header;
         var headerEpcs = dataAccess
             .SqlDataAdapter(headerEpcsCmd).Select().Select(p => p.ItemArray[0].ToString()).ToArray();
@@ -18198,7 +18253,7 @@ FROM            tbl_Destination";
 
         var result = int.Parse(dataAccess.SqlDataReaders(command)[0].Value.ToString());
         if (result != 0)
-            return result + 1;
+            return result;
         return 1;
     }
     /// <summary>
@@ -18208,7 +18263,7 @@ FROM            tbl_Destination";
     /// <returns></returns>
     public DataTable SGetProduct(string epc)
     {
-        if(epc.Length>24)
+        if (epc.Length > 24)
         {
             epc = epc.Substring(0, 24);
         }
@@ -18569,6 +18624,7 @@ VALUES('000', " + header.Id.ToString() + @",'" + command?.StationCode + @"','0')
             """;
 
         return dataAccess.CmdSqlExecuteNonQuery(command);
+
     }
 
     public int SGetMaxInvIdByGate(string gate)
@@ -19417,8 +19473,8 @@ VALUES        (@MovementActionId,@MovementActionTp, @MovementActionStore, @Movem
         if (sumWeights != "")
         {
 
-            string commandGetSerial= @" SELECT top(1) fld_ProductSerial  From tbl_UHF_ReaderLog Where fld_InventoryId=@operationCode   ";
- 
+            string commandGetSerial = @" SELECT top(1) fld_ProductSerial  From tbl_UHF_ReaderLog Where fld_InventoryId=@operationCode   ";
+
 
             var dt = dataAccess.SqlDataAdapter(commandGetSerial, new KeyValuePair<string, object>("operationCode", operationCode));
             if (dt.Rows.Count > 0)
@@ -19432,7 +19488,7 @@ VALUES        (@MovementActionId,@MovementActionTp, @MovementActionStore, @Movem
                     //command.Parameters.AddWithValue("TagZone", TagZone);
                     dataAccess.CmdSqlExecuteNonQuery(command,
                         new KeyValuePair<string, object>("ProductSerial", ProductSerial),
-                        new KeyValuePair<string, object>("ProductWeight", sumWeights)        
+                        new KeyValuePair<string, object>("ProductWeight", sumWeights)
                         );
                 }
             }
@@ -19476,7 +19532,7 @@ VALUES        (@MovementActionId,@MovementActionTp, @MovementActionStore, @Movem
             var dtLocationOccupiedCapacity = dataAccess.SqlDataAdapter(commandGetLocationOccupiedCapacity, new KeyValuePair<string, object>("ZoneCode", locationCode));
             if (dtLocationOccupiedCapacity.Rows.Count > 0)
             {
-                  RemainLocationCapacity = Convert.ToInt32(LocationCapacity) - Convert.ToInt32(dtLocationOccupiedCapacity.Rows[0][0].ToString());
+                RemainLocationCapacity = Convert.ToInt32(LocationCapacity) - Convert.ToInt32(dtLocationOccupiedCapacity.Rows[0][0].ToString());
             }
 
             if (RemainLocationCapacity >= 0)
@@ -22606,7 +22662,38 @@ FROM            tbl_Tags LEFT OUTER JOIN
     }
 
 
+    public int SSaveWarehouseWithDestinationType(WarehouseDto warehouse)
+    {
+        if (!int.TryParse(warehouse.DestinationTypeCode, out var destinationTypeCode))
+        {
+            return -1;
+        }
 
+        Warehouse data = new()
+        {
+            Code = warehouse.DestinationCode,
+            Title = warehouse.DestinationTitle,
+            OperationalType = destinationTypeCode,
+            InventoryType = ((int)warehouse.InventoryType).ToString(),
+            IsActive = warehouse.IsActive ? 1 : 0,
+            IsDefault = warehouse.IsDefault ? 1 : 0,
+            Id = warehouse.Id,
+            Permissions = warehouse.Epc
+        };
+
+        var shouldInsert = CheckFieldUniqueness("tbl_Destination","DestinationCode",warehouse.DestinationCode, "");
+
+        if (shouldInsert == 0)
+        {
+            apiContext.Warehouses.Add(data);
+        }
+        else
+        {
+            apiContext.Warehouses.Update(data);
+        }
+
+        return apiContext.SaveChanges() > 0 ? data.Id : -1;
+    }
 
     public int SSaveWarehouse(WarehouseDto warehouse)
     {
@@ -25539,14 +25626,77 @@ FROM            tbl_Tags LEFT OUTER JOIN
             whereTag += $" AND tbl_Tags.RegCode = N'{request.TechnicalCode}' ";
         }
 
+        whereTag += InventoryProductFiltersSql(request);
+
         string command = $@"SELECT COALESCE(tbl_Tags.ProductCode,N'') as ProductCode,
 	                               COALESCE(tbl_Tags.RegCode,N'') as RegCode,
 	                               COALESCE(tbl_Tags.ProductName,N'رجیستر نشده') AS ProductName,
 	                               SUM(1) AS [Count],
-	                               COALESCE(SUM(tbl_Tags.ProductCount),0) AS [SumCount]
-                            FROM tbl_Tags 
-                            WHERE tbl_Tags.TagEpc IN (SELECT DISTINCT tbl_InventoryTags.fld_InventoryTagEPC From tbl_InventoryTags {whereInventory}) {whereTag}
-                            GROUP BY tbl_Tags.ProductCode,tbl_Tags.RegCode,tbl_Tags.ProductName";
+								   COALESCE(SUM(tbl_Tags.ProductCount),0) AS [SumCount],
+								   {InventoryProductTitlesSql}
+							FROM tbl_Tags 
+							WHERE tbl_Tags.TagEpc IN (SELECT DISTINCT tbl_InventoryTags.fld_InventoryTagEPC From tbl_InventoryTags {whereInventory}) {whereTag}
+							GROUP BY tbl_Tags.ProductCode,tbl_Tags.RegCode,tbl_Tags.ProductName,tbl_Tags.ProductType,tbl_Tags.fld_ProductGroup,tbl_Tags.fld_ProductPropertyCId,tbl_Tags.ProductStatus";
+
+        return dataAccess.SqlDataAdapter(command);
+    }
+
+    public DataTable SReportInventoryUnregisteredEpcs(InventoryReportRequest request)
+    {
+        string where = " WHERE tbl_Tags.TagEpc IS NULL AND tbl_InventoryTags.fld_InventoryTagEPC IS NOT NULL ";
+
+        if (request.WarehouseCode.NotEquals("-1"))
+        {
+            where += $" AND tbl_InventoryTags.fld_InventoryStoreCode = N'{request.WarehouseCode}' ";
+        }
+
+        if (request.Place.NotEquals("-1"))
+        {
+            where += $" AND tbl_InventoryTags.fld_InventoryPlace = N'{request.Place}' ";
+        }
+
+        if (request.Desc.NotEquals("-1"))
+        {
+            where += $" AND tbl_InventoryTags.fld_InventoryProductDesc Like N'%{request.Desc}%' ";
+        }
+
+        if (request.User.NotEquals("-1"))
+        {
+            where += $" AND tbl_InventoryTags.fld_InventoryUser = N'{request.User}' ";
+        }
+
+        if (request.Code.NotEquals("-1"))
+        {
+            where += $" AND tbl_InventoryTags.fld_InventoryHeaderId = N'{request.Code}' ";
+        }
+
+        if (request.FromDate.NotEquals("-1"))
+        {
+            where += $" AND tbl_InventoryTags.fld_InventoryDate >= N'{request.FromDate}' ";
+        }
+
+        if (request.ToDate.NotEquals("-1"))
+        {
+            where += $" AND tbl_InventoryTags.fld_InventoryDate <= N'{request.ToDate}' ";
+        }
+
+        if (request.FromTime.NotEquals("-1"))
+        {
+            where += $" AND CAST(CAST(tbl_InventoryTags.fld_InventoryDateTime AS time) AS nvarchar(5)) >= N'{request.FromTime}' ";
+        }
+
+        if (request.ToTime.NotEquals("-1"))
+        {
+            where += $" AND CAST(CAST(tbl_InventoryTags.fld_InventoryDateTime AS time) AS nvarchar(5)) <= N'{request.ToTime}' ";
+        }
+
+        string command = $@"SELECT DISTINCT tbl_InventoryTags.fld_InventoryTagEPC AS Epc,
+                                  tbl_InventoryTags.fld_InventoryHeaderId AS InventoryHeaderId,
+                                  COALESCE(tbl_Destination.DestinationTitle, tbl_InventoryTags.fld_InventoryStoreCode) AS InventoryZone,
+                                  tbl_InventoryTags.fld_InventoryDate AS InventoryDate
+                           FROM tbl_InventoryTags LEFT JOIN tbl_Tags ON tbl_Tags.TagEpc = tbl_InventoryTags.fld_InventoryTagEPC
+                                LEFT JOIN tbl_Destination ON tbl_Destination.DestinationCode = tbl_InventoryTags.fld_InventoryStoreCode
+                           {where}";
 
         return dataAccess.SqlDataAdapter(command);
     }
@@ -25611,11 +25761,13 @@ FROM            tbl_Tags LEFT OUTER JOIN
             where += $" AND tbl_Tags.RegCode = N'{request.TechnicalCode}' ";
         }
 
+        where += InventoryProductFiltersSql(request);
+
         string command = $@"WITH RankedTags AS (
             SELECT
                 COALESCE(tbl_Tags.ProductSerial, N'') AS ProductSerial,
                 COALESCE(tbl_Tags.ProductCode, N'') AS ProductCode,
-                COALESCE(tbl_Tags.ProductCount, N'') AS ProductCount,
+                COALESCE(tbl_Tags.ProductCount, 0) AS ProductCount,
                 COALESCE(tbl_Tags.RegCode, N'') AS RegCode,
                 COALESCE(tbl_Tags.ProductName, N'') AS ProductName,
                 COALESCE(tbl_Tags.TagRegisterShamsiUnixDate, N'') AS ProductDate,
@@ -25623,6 +25775,8 @@ FROM            tbl_Tags LEFT OUTER JOIN
                 COALESCE(tbl_Tags.DeviceIp, N'') AS OldSerial,
                 COALESCE(tbl_InventoryTags.fld_InventoryProductDesc, N'') AS [Desc],
                 CONCAT(COALESCE(tbl_InventoryTags.fld_InventoryDate, N''), ' - ', COALESCE(CAST(CAST(tbl_InventoryTags.fld_InventoryDateTime AS TIME) AS NVARCHAR(5)), N'')) AS [DateTime],
+                {InventoryProductTitlesSql},
+                tbl_Tags.ProductProperties AS ProductProperties,
                 ROW_NUMBER() OVER (PARTITION BY tbl_InventoryTags.fld_InventoryTagEPC ORDER BY tbl_InventoryTags.fld_InventoryDate DESC) AS rn
             FROM
                 tbl_InventoryTags
@@ -25640,7 +25794,12 @@ FROM            tbl_Tags LEFT OUTER JOIN
             ContractStatus,
             OldSerial,
             [Desc],
-            [DateTime]
+            [DateTime],
+            TypeTitle,
+            GroupTitle,
+            SizeTitle,
+            StatusTitle,
+            ProductProperties
         FROM
             RankedTags
         WHERE
@@ -25649,6 +25808,39 @@ FROM            tbl_Tags LEFT OUTER JOIN
             [DateTime] DESC;";
 
         return dataAccess.SqlDataAdapter(command);
+    }
+
+    private const string InventoryProductTitlesSql = @"
+                COALESCE((SELECT TOP(1) t.ProductTypeTitle FROM tbl_ProductType AS t WHERE t.ProductTypeCode = tbl_Tags.ProductType), N'') AS TypeTitle,
+                COALESCE((SELECT TOP(1) g.fld_ProductGroupTitle FROM tbl_ProductGroup AS g WHERE g.fld_ProductGroupCode = tbl_Tags.fld_ProductGroup), N'') AS GroupTitle,
+                COALESCE((SELECT TOP(1) s.fld_ProductPropertyCTitle FROM tbl_ProductPropertyC AS s WHERE s.fld_ProductPropertyCId = tbl_Tags.fld_ProductPropertyCId), N'') AS SizeTitle,
+                COALESCE((SELECT TOP(1) q.ProductStatusTitle FROM tbl_ProductStatus AS q WHERE q.ProductStatusCode = tbl_Tags.ProductStatus), N'') AS StatusTitle";
+
+    private static string InventoryProductFiltersSql(InventoryReportRequest request)
+    {
+        var sql = string.Empty;
+
+        if (request.ProductType.NotEquals("-1"))
+        {
+            sql += $" AND tbl_Tags.ProductType = N'{request.ProductType}' ";
+        }
+
+        if (request.ProductGroup.NotEquals("-1"))
+        {
+            sql += $" AND tbl_Tags.fld_ProductGroup = N'{request.ProductGroup}' ";
+        }
+
+        if (request.ProductSize.NotEquals("-1"))
+        {
+            sql += $" AND tbl_Tags.fld_ProductPropertyCId = N'{request.ProductSize}' ";
+        }
+
+        if (request.ProductStatus.NotEquals("-1"))
+        {
+            sql += $" AND tbl_Tags.ProductStatus = N'{request.ProductStatus}' ";
+        }
+
+        return sql;
     }
 
     public List<string> SReportInventorySerials(InventoryReportRequest request)
@@ -25714,6 +25906,8 @@ FROM            tbl_Tags LEFT OUTER JOIN
         {
             where += $" AND tbl_Tags.RegCode = N'{request.TechnicalCode}' ";
         }
+
+        where += InventoryProductFiltersSql(request);
 
         string command = $@"SELECT Distinct tbl_Tags.ProductSerial as ProductSerial
                            FROM tbl_InventoryTags LEFT JOIN tbl_Tags ON tbl_Tags.TagEpc = tbl_InventoryTags.fld_InventoryTagEPC
@@ -26561,7 +26755,7 @@ GROUP BY tbl_Products.ProductType ";
                 DocStatusChange = row.Field<string>("DocStatusChange"),
                 ActiveControls = row.Field<string>("ActiveControls"),
                 RFIDPower = row.Field<int>("RFIDPower"),
-                ChangeTagLocation= row.Field<int?>("ChangeTagLocation"),
+                ChangeTagLocation = row.Field<int?>("ChangeTagLocation"),
                 ProductType = row.Field<string?>("ProductType")
             };
 
@@ -26742,7 +26936,11 @@ GROUP BY tbl_Products.ProductType ";
         return dataAccess.SqlDataAdapter(command);
     }
 
-    public bool SCancelRegisterTag(string TagEpc, string username, string deviceId, string deviceIp,string FormAccessType)
+    public bool SCancelRegisterTag(string TagEpc
+        , string username
+        , string deviceId
+        , string deviceIp
+        , string FormAccessType)
     {
         if (username.HasNoValue())
         {
@@ -26751,7 +26949,22 @@ GROUP BY tbl_Products.ProductType ";
 
         try
         {
-            if (TagEpc != "")
+            bool resultCheckDestinationAllowCancelRegisterTag = true;
+            if (FormAccessType.Equals("1"))
+            {
+                string commandCheckDestinationAllowCancelRegisterTag = $"""
+            SELECT    Top(1)    tbl_Destination.DestinationAllowCancelTag
+            FROM            tbl_Tags LEFT OUTER JOIN
+                                     tbl_Destination ON tbl_Destination.DestinationCode = tbl_Tags.TagInDestinationId
+            WHERE        (tbl_Tags.ProductSerial = N'{TagEpc}') OR
+                                     (tbl_Tags.TagEpc = N'{TagEpc}')
+            """;
+
+                var _dtCheckDestinationAllowCancelRegisterTag = dataAccess.SqlDataAdapter(commandCheckDestinationAllowCancelRegisterTag);
+                resultCheckDestinationAllowCancelRegisterTag = Convert.ToBoolean(_dtCheckDestinationAllowCancelRegisterTag.Rows[0][0].ToString());
+            }
+
+            if (resultCheckDestinationAllowCancelRegisterTag && TagEpc != "")
             {
                 var childrenCommands = new List<KeyValuePair<string, KeyValuePair<string, object>[]>>();
 
@@ -26806,7 +27019,10 @@ GROUP BY tbl_Products.ProductType ";
         }
     }
 
-    public string SCancelRegisterTagByDestinationAccess(string TagEpc, string username, string deviceId, string deviceIp)
+    public string SCancelRegisterTagByDestinationAccess(string TagEpc
+        , string username
+        , string deviceId
+        , string deviceIp)
     {
         var Result = "";
         if (username.HasNoValue())
@@ -26826,7 +27042,7 @@ GROUP BY tbl_Products.ProductType ";
             """;
 
             var _dtCheckDestinationAllowCancelRegisterTag = dataAccess.SqlDataAdapter(commandCheckDestinationAllowCancelRegisterTag);
-            if (Convert.ToBoolean(_dtCheckDestinationAllowCancelRegisterTag.Rows[0][0].ToString()) && TagEpc!="")
+            if (Convert.ToBoolean(_dtCheckDestinationAllowCancelRegisterTag.Rows[0][0].ToString()) && TagEpc != "")
             {
                 var childrenCommands = new List<KeyValuePair<string, KeyValuePair<string, object>[]>>();
 
@@ -26885,7 +27101,6 @@ GROUP BY tbl_Products.ProductType ";
         }
         return Result;
     }
-
 
     public bool SRevokeTags(List<string> epcs)
     {
@@ -27119,15 +27334,26 @@ GROUP BY tbl_Products.ProductType ";
     public int GetActionType(string fromWarehouse, string toWarehouse)
     {
 
-        if (fromWarehouse == "-1" || fromWarehouse == "0" || toWarehouse == "-1")
-            return 0;
+
         var _listWareHouses = SGetAllWarehouses();
         foreach (var type in SGetActionTypes())
         {
-            if (fromWarehouse != "0" && fromWarehouse != "")
+            var froms = type.From.Split(',');
+            var tos = type.To.Split(',');
+
+            if (fromWarehouse == "-1" || fromWarehouse == "0")
             {
-                var froms = type.From.Split(',');
-                var tos = type.To.Split(',');
+                if (tos.Any(j => j.Equals(((int)_listWareHouses.FirstOrDefault(I => I.DestinationCode == toWarehouse).OperationalType).ToString())))
+                {
+                    return type.Code.Value;
+                }
+            }
+
+
+
+            if (fromWarehouse != "-1" && fromWarehouse != "0" && fromWarehouse != "")
+            {
+
 
                 if (froms.Any(p => p.Equals(((int)_listWareHouses.FirstOrDefault(h => h.DestinationCode == fromWarehouse).OperationalType).ToString())))
                 {
@@ -27726,6 +27952,11 @@ VALUES        (@AlarmLogDateTime, @AlarmLogGateNumber, @AlarmLogType,@AlarmLogTa
             productFilters.Add($"Tags.ProductType = N'{search.Type}' ");
         }
 
+        if (search.Group.NotEquals("-1"))
+        {
+            productFilters.Add($"Tags.fld_ProductGroup = N'{search.Group}' ");
+        }
+
         if (search.Qc.NotEquals("-1"))
         {
             productFilters.Add($"Tags.ProductStatus = N'{search.Qc}' ");
@@ -28008,6 +28239,11 @@ VALUES        (@AlarmLogDateTime, @AlarmLogGateNumber, @AlarmLogType,@AlarmLogTa
         if (search.Type.NotEquals("-1"))
         {
             productFilters.Add($"Tags.ProductType = N'{search.Type}' ");
+        }
+
+        if (search.Group.NotEquals("-1"))
+        {
+            productFilters.Add($"Tags.fld_ProductGroup = N'{search.Group}' ");
         }
 
         if (search.Desc.NotEquals("-1"))
@@ -28295,6 +28531,20 @@ order by fld_OtherDeviceUHFLogActionCode desc ";
         return null;
     }
 
+
+    public DataTable SGetEpcInventoryByInventoryHeaderId(string InventoryHeaderId)
+    {
+        var cmdData = @$"   SELECT DISTINCT fld_InventoryTagEPC, fld_InventoryStoreCode
+FROM            tbl_InventoryTags
+WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
+        var mainData = dataAccess.SqlDataAdapter(cmdData);
+        if (mainData.Select().Any())
+        {
+            return mainData;
+        }
+        return null;
+
+    }
 
     #endregion
 
@@ -28607,7 +28857,7 @@ order by fld_OtherDeviceUHFLogActionCode desc ";
     }
 
 
-    public int SInsertStationSyncDataLog(string StationCode,DateTime LogTime)
+    public int SInsertStationSyncDataLog(string StationCode, DateTime LogTime)
     {
         string command = @"              INSERT
             INTO              tbl_StationSyncDataLog(fld_StationCode, fld_LogTime)
@@ -28617,7 +28867,7 @@ order by fld_OtherDeviceUHFLogActionCode desc ";
     }
 
 
-  
+
 
 
 
@@ -28744,6 +28994,70 @@ order by fld_OtherDeviceUHFLogActionCode desc ";
                     SSaveInventoryWithDesc(int.Parse(header), store, deviceId, data, desc);
                 }
 
+            }
+            else if (item.OpType == AndroidSyncOpTypes.EditOffline)
+            {
+                foreach (var inv in item.Data)
+                {
+                    var dict = inv.ToObject<Dictionary<string, object>>();
+
+                    var serial = dict["Serial"]?.ToString() ?? "";
+                    var productCode = dict["productCode"]?.ToString() ?? "";
+                    var line = dict["Line"]?.ToString() ?? "";
+                    var shift = dict["Shift"]?.ToString() ?? "";
+                    var tagZone = dict["TagZone"]?.ToString() ?? "";
+                    var refCode = dict["RefCode"]?.ToString() ?? "";
+                    var properties = dict["Properties"]?.ToString() ?? "";
+                    var desc = dict["Desc"]?.ToString() ?? "";
+                    var userToken = dict["UserToken"]?.ToString() ?? "";
+                    var FormAccessType = dict["FormAccessType"]?.ToString() ?? "";
+
+                    SEditProductInformation(serial
+                        , productCode
+                        , line
+                        , shift
+                        , tagZone
+                        , refCode
+                        , desc
+                        , properties
+                        , userToken
+                        , FormAccessType);
+                }
+
+            }
+            else if (item.OpType == AndroidSyncOpTypes.EditCount)
+            {
+                foreach (var inv in item.Data)
+                {
+                    var dict = inv.ToObject<Dictionary<string, object>>();
+
+                    var serial = dict["Serial"]?.ToString() ?? "";
+                    var count = dict["productCount"]?.ToString() ?? "0";
+                    var token = dict["UserToken"]?.ToString() ?? "";
+
+                    SEditTag(serial
+                        ,decimal.Parse( count)
+                        ,token);
+                }
+            }
+            else if (item.OpType == AndroidSyncOpTypes.Revoke)
+            {
+                foreach (var inv in item.Data)
+                {
+                    var dict = inv.ToObject<Dictionary<string, object>>();
+
+                    var serial = dict["TagEpc"]?.ToString() ?? "";
+                    var deviceId = dict["deviceId"]?.ToString() ?? "0";
+                    var token = dict["UserToken"]?.ToString() ?? "";
+                    var deviceIp = dict["deviceIp"]?.ToString() ?? "";
+                    var formAccessType = dict["FormAccessType"]?.ToString() ?? "";
+
+                    SCancelRegisterTag(serial
+                        , token
+                        , deviceId
+                        , deviceIp
+                        , formAccessType);
+                }
             }
         }
 
@@ -28892,39 +29206,43 @@ order by fld_OtherDeviceUHFLogActionCode desc ";
         , string desc
         , string properties
         , string userToken
-        ,string FormAccessType)
+        , string FormAccessType)
     {
-        var tagRow = dataAccess.SqlDataAdapter(
-            "SELECT TagInDestinationId, ProductSerial FROM tbl_Tags WHERE ProductSerial = @serial",
-            new KeyValuePair<string, object>("serial", serial));
-
-        if (tagRow.Rows.Count == 0)
-            return false;
-
-        string tagInDestinationId = tagRow.Rows[0]["TagInDestinationId"]?.ToString();
-
-        var warehouseRow = dataAccess.SqlDataAdapter(
-            "SELECT DestinationEpc FROM tbl_Destination WHERE DestinationCode = @code",
-            new KeyValuePair<string, object>("code", tagInDestinationId));
-
-        if (warehouseRow.Rows.Count > 0)
+        if (FormAccessType == null || FormAccessType.Equals("1"))
         {
-            string warehousePermissions = warehouseRow.Rows[0]["DestinationEpc"]?.ToString();
+            var tagRow = dataAccess.SqlDataAdapter(
+                "SELECT TagInDestinationId, ProductSerial FROM tbl_Tags WHERE ProductSerial = @serial",
+                new KeyValuePair<string, object>("serial", serial));
 
-            if (warehousePermissions.HasValue())
+            if (tagRow.Rows.Count == 0)
+                return false;
+
+            string tagInDestinationId = tagRow.Rows[0]["TagInDestinationId"]?.ToString();
+
+            var warehouseRow = dataAccess.SqlDataAdapter(
+                "SELECT DestinationEpc FROM tbl_Destination WHERE DestinationCode = @code",
+                new KeyValuePair<string, object>("code", tagInDestinationId));
+
+            if (warehouseRow.Rows.Count > 0)
             {
-                var json = JToken.Parse(warehousePermissions);
+                string warehousePermissions = warehouseRow.Rows[0]["DestinationEpc"]?.ToString();
 
-                var isEditAllowed = bool.Parse(json.Value<string>("AllowEditInformation"));
-
-                if (!isEditAllowed)
+                if (warehousePermissions.HasValue())
                 {
-                    logger.LogInformation($"Cannot edit tag with serial of '{serial}'");
+                    var json = JToken.Parse(warehousePermissions);
 
-                    return false;
+                    var isEditAllowed = bool.Parse(json.Value<string>("AllowEditInformation"));
+
+                    if (!isEditAllowed)
+                    {
+                        logger.LogInformation($"Cannot edit tag with serial of '{serial}'");
+
+                        return false;
+                    }
                 }
             }
         }
+
 
         var commands = new List<KeyValuePair<string, KeyValuePair<string, object>[]>>();
 
@@ -29027,5 +29345,12 @@ order by fld_OtherDeviceUHFLogActionCode desc ";
                                .FirstOrDefault(p => p.ProductSerial == serial && p.SoftDelete == 1);
 
         return mapper.Map<PrintReportVm>(result);
+    }
+
+    public bool STeamYar()
+    {
+        var secs = apiContext.StructuredExternalConnections.Where(p => p.Status == 1);
+
+        return true;
     }
 }

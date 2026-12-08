@@ -29,7 +29,7 @@ public interface IWmsBusiness
     int SaveProduct(SaveProductCommand product);
     DataTable SCalAggByEpc(List<string> epcs);
     DataTable SCalculateAccontingConflicts(InventoryRequest search);
-    bool SCancelRegisterTag(string TagEpc, string username, string deviceId, string deviceIp, string mode);
+    bool SCancelRegisterTag(string TagEpc, string username, string deviceId, string deviceIp, string FormAccessType);
     bool SCastOnline(string driver, string data, string userToken);
     int SChangeDocumentStatus(SaveDocumentStatusCommand command);
     bool SChangeProductStatusBySerial(string ProductTagEPC, int statusCode, int actionId, string destId, string userToken, string productLocationId);
@@ -350,6 +350,7 @@ public interface IWmsBusiness
     DataTable SReportInventory(InventoryReportRequest request);
     DataTable SReportInventoryBySerial(InventoryReportRequest request);
     List<string> SReportInventorySerials(InventoryReportRequest request);
+    DataTable SReportInventoryUnregisteredEpcs(InventoryReportRequest request);
     DataTable SReportOnBrief();
     DataTable SReportOnDetails(IndexSearch search);
     DataTable SReportOnProductCode(IndexSearch search);
@@ -465,11 +466,12 @@ public interface IWmsBusiness
     DataTable SSearchApiSync(SearchApiSyncSto request);
     DataTable SSearchApiSyncDetails(SearchApiSyncSto request);
     DataTable SSearchInventoryTags(InventoryRequest search);
+    DataTable SSearchUnregisteredInventoryTags(InventoryRequest search);
     DataTable SSearchLastCAD(GetInventoryConflictsQuery search);
     DataTable SSearchOtherDeviceUHFLog(string UserToken);
     DataTable SSearchProductForLocate(List<ReportFilter> reportFilters);
     List<WarehouseDto> SSearchWarehouses(string code);
-    DataTable SSearchZone(string productCode, int minCap, int maxCap, string zoneCode, string location, DestinationOperationalType warehouseType, bool zoneCodeLike = false);
+    DataTable SSearchZone(string productCode, int minCap, int maxCap, string zoneCode, string location, int warehouseType, bool zoneCodeLike = false);
     DataTable SSearchZoneByCodes(string[] codes);
     DataTable SSearchZoneProducts(string zoneCode, string desticationCode);
     DataTable SSearchZones(string productCode, int minCap, int maxCap, string zoneCode, string RegCode, string ProductSerial, string ZoneLayer);

@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Silo.Application.Contracts;
@@ -92,7 +92,6 @@ public class SendChatMessageHandler(
 
         var sqlCommands = new List<string>();
         var searchCommands = new List<string>();
-        var configCommands = new List<string>();
 
         cleanResponseText = AiCommandTools.StripSqlBlocks(
             cleanResponseText,
@@ -101,10 +100,6 @@ public class SendChatMessageHandler(
         cleanResponseText = AiCommandTools.StripSearchBlocks(
             cleanResponseText,
             searchCommands);
-
-        cleanResponseText = AiCommandTools.StripConfigBlocks(
-            cleanResponseText,
-            configCommands);
 
         AiReportCommandType? reportType = hasChart ? chartType : null;
 
@@ -148,10 +143,6 @@ public class SendChatMessageHandler(
             }
         }
 
-        // ------------------------------------
-        // 2. Search / Send result to Agent
-        // ------------------------------------
-
         if (searchCommands.Count > 0)
         {
             var finalAnswerGenerated = false;
@@ -190,10 +181,6 @@ public class SendChatMessageHandler(
                             finalText,
                             finalSearchCommands);
 
-                        finalText = AiCommandTools.StripConfigBlocks(
-                            finalText,
-                            finalConfigCommands);
-
                         if (finalText.HasValue())
                         {
                             cleanResponseText = finalText;
@@ -210,7 +197,6 @@ public class SendChatMessageHandler(
                                 + finalResult.PriceUsage.Value;
                         }
 
-                        // ثبت Token مصرف‌شده توسط درخواست دوم Agent
                         if (finalResult.TokenUsage is not null)
                         {
                             tokenUsage.InputTokenCount +=
@@ -260,15 +246,6 @@ public class SendChatMessageHandler(
                     : $"{cleanResponseText}\n\nاجرای جستجو با خطا مواجه شد.";
             }
         }
-
-        if (configCommands.Count > 0)
-        {
-            logger.LogInformation(
-                "Received {ConfigCommandCount} CONFIG command(s) from AI for user {UserId}",
-                configCommands.Count,
-                request.UserId);
-        }
-
 
         state.ConversationId = conversationId;
 
@@ -365,7 +342,7 @@ public class SendChatMessageHandler(
             SessionId = sessionId,
             SqlCommandsResults = sqlResults,
             QueryId = aiQuery?.Id,
-            ReportType = reportType
+            ReportType = reportType,
             SearchCommandsResults = searchResults
         };
     }

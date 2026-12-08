@@ -1,4 +1,5 @@
-using System.Net;
+﻿using System.Net;
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Silo.Application.Contracts;
 using Silo.Shared.Tools;
@@ -76,7 +77,12 @@ public class SendChatMessageHandler(
             };
         }
 
+
+        var conversationId = result.ConversationId;
+
         var priceUsage = result.PriceUsage;
+
+        var tokenUsage = result.TokenUsage ?? new ChatTokenUsageDto();
 
         var hasChart = AiCommandTools.TryExtractChartBlock(
             result.ResponseText ?? string.Empty,
@@ -85,18 +91,22 @@ public class SendChatMessageHandler(
             out var chartQuery);
 
         var sqlCommands = new List<string>();
+        var searchCommands = new List<string>();
 
-        cleanResponseText = AiCommandTools.StripSqlBlocks(cleanResponseText, sqlCommands);
-
-        var configCommands = new List<string>();
-
-        cleanResponseText = AiCommandTools.StripConfigBlocks(
+        cleanResponseText = AiCommandTools.StripSqlBlocks(
             cleanResponseText,
-            configCommands);
+            sqlCommands);
+
+        cleanResponseText = AiCommandTools.StripSearchBlocks(
+            cleanResponseText,
+            searchCommands);
 
         AiReportCommandType? reportType = hasChart ? chartType : null;
 
+        var searchResults = new List<List<object>>();
         var sqlResults = new List<List<object>>();
+
+       
 
         if (hasChart)
         {
@@ -115,7 +125,6 @@ public class SendChatMessageHandler(
                     request.UserId);
             }
         }
-
         else if (sqlCommands.Count > 0)
         {
             try
@@ -134,22 +143,125 @@ public class SendChatMessageHandler(
             }
         }
 
-        if (configCommands.Count > 0)
+        if (searchCommands.Count > 0)
         {
-            logger.LogInformation(
-                "Received {ConfigCommandCount} CONFIG command(s) from AI for user {UserId}",
-                configCommands.Count,
-                request.UserId);
+            var finalAnswerGenerated = false;
+
+            try
+            {
+                var data = DataTableTools.DataTableToObjects(
+                    dataAccess.SqlDataAdapter(searchCommands[0]));
+
+                searchResults.Add(data);
+
+                var databaseResultsJson = JsonSerializer.Serialize(data);
+
+                try
+                {
+                    var finalResult = await siloAiClient.SendFinalAnswerAsync(
+                        conversationId,
+                        request.Message,
+                        databaseResultsJson,
+                        request.Mode,
+                        cancellationToken);
+
+                    if (finalResult is not null &&
+                        finalResult.StatusCode is null or HttpStatusCode.OK &&
+                        finalResult.ResponseText.HasValue())
+                    {
+                        var finalSqlCommands = new List<string>();
+                        var finalSearchCommands = new List<string>();
+                        var finalConfigCommands = new List<string>();
+
+                        var finalText = AiCommandTools.StripSqlBlocks(
+                            finalResult.ResponseText,
+                            finalSqlCommands);
+
+                        finalText = AiCommandTools.StripSearchBlocks(
+                            finalText,
+                            finalSearchCommands);
+
+                        if (finalText.HasValue())
+                        {
+                            cleanResponseText = finalText;
+
+                            if (finalResult.ConversationId != Guid.Empty)
+                                conversationId = finalResult.ConversationId;
+
+                            finalAnswerGenerated = true;
+                        }
+
+                        if (finalResult.PriceUsage.HasValue)
+                        {
+                            priceUsage = (priceUsage ?? 0m)
+                                + finalResult.PriceUsage.Value;
+                        }
+
+                        if (finalResult.TokenUsage is not null)
+                        {
+                            tokenUsage.InputTokenCount +=
+                                finalResult.TokenUsage.InputTokenCount;
+
+                            tokenUsage.OutputTokenCount +=
+                                finalResult.TokenUsage.OutputTokenCount;
+
+                            tokenUsage.CachedInputTokenCount +=
+                                finalResult.TokenUsage.CachedInputTokenCount;
+
+                            tokenUsage.TotalTokenCount +=
+                                finalResult.TokenUsage.TotalTokenCount;
+                        }
+                    }
+                    else
+                    {
+                        logger.LogWarning(
+                            "Silo AI final-answer generation returned no usable response for user {UserId}",
+                            request.UserId);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(
+                        ex,
+                        "Silo AI final-answer generation failed after Search execution for user {UserId}",
+                        request.UserId);
+                }
+
+                if (data.Count == 0 && !finalAnswerGenerated)
+                {
+                    cleanResponseText = cleanResponseText.HasNoValue()
+                        ? "نتیجه‌ای برای جستجو پیدا نشد."
+                        : $"{cleanResponseText}\n\nنتیجه‌ای برای جستجو پیدا نشد.";
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Failed to execute Search command for user {UserId}",
+                    request.UserId);
+
+                cleanResponseText = cleanResponseText.HasNoValue()
+                    ? "اجرای جستجو با خطا مواجه شد."
+                    : $"{cleanResponseText}\n\nاجرای جستجو با خطا مواجه شد.";
+            }
         }
 
-        state.ConversationId = result.ConversationId;
+        state.ConversationId = conversationId;
 
-        state.Messages.Add(new ChatMessageDto { Text = request.Message, IsUser = true, Datetime = DateTime.Now });
+        state.Messages.Add(new ChatMessageDto
+        {
+            Text = request.Message,
+            IsUser = true,
+            Datetime = DateTime.Now
+        });
 
-        state.Messages.Add(new ChatMessageDto { 
+        state.Messages.Add(new ChatMessageDto
+        {
             Text = cleanResponseText,
             IsUser = false,
-            Datetime = DateTime.Now});
+            Datetime = DateTime.Now
+        });
 
         var updatedJson = JsonSerializer.Serialize(state);
 
@@ -188,7 +300,9 @@ public class SendChatMessageHandler(
                 }
                 else
                 {
-                    usage = JsonSerializer.Deserialize<ChatTokenUsageDto>(existingSession.TokenUsage) ?? new ChatTokenUsageDto();
+                    usage = JsonSerializer.Deserialize<ChatTokenUsageDto>(
+                                existingSession.TokenUsage)
+                            ?? new ChatTokenUsageDto();
                 }
 
                 usage.InputTokenCount += result.TokenUsage.InputTokenCount;
@@ -200,7 +314,6 @@ public class SendChatMessageHandler(
             }
 
             existingSession.PriceUsage += priceUsage;
-
             existingSession.LastUpdated = DateTime.Now;
 
             await context.SaveChangesAsync(cancellationToken);
@@ -229,7 +342,8 @@ public class SendChatMessageHandler(
             SessionId = sessionId,
             SqlCommandsResults = sqlResults,
             QueryId = aiQuery?.Id,
-            ReportType = reportType
+            ReportType = reportType,
+            SearchCommandsResults = searchResults
         };
     }
 }

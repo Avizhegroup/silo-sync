@@ -91,6 +91,10 @@ public class Print
     [Column("PrintType")]
     public string? PrintType { get; set; }
 
+    [StringLength(50)]
+    [Column("PrintFormatCode")]
+    public string? PrintFormatCode { get; set; }
+
     [Column("PrintActionDateTime")]
     public DateTime? PrintActionDateTime { get; set; }
 

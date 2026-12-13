@@ -23,6 +23,7 @@
     [Location]               NVARCHAR (50)   NULL,
     [PrintActionId]          INT             NULL,
     [PrintType]              NVARCHAR (50)   NULL,
+    [PrintFormatCode]        NVARCHAR (50)   NULL,
     [PrintActionDateTime]    DATETIME        NULL,
     [PrintUser]              NVARCHAR (50)   NULL,
     [PrintFlag]              INT             NULL,

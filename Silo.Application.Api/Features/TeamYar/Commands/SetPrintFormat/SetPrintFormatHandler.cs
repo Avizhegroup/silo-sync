@@ -4,7 +4,7 @@ using Silo.Application.Shared.Contracts;
 namespace Silo.Application.Api.Features;
 
 /// <summary>
-/// Sets the print format of serials. The code is kept in Print.PrintType, which the label print data already exposes.
+/// Sets the print format code of serials.
 /// The code must match a print format (by name, or by id when it is a number).
 /// </summary>
 public class SetPrintFormatHandler(WmsApiContext context
@@ -50,7 +50,7 @@ public class SetPrintFormatHandler(WmsApiContext context
         {
             await context.Prints
                          .Where(p => serials.Contains(p.ProductSerial!) && (p.SoftDelete == 0 || p.SoftDelete == null))
-                         .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.PrintType, formatCode), cancellationToken);
+                         .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.PrintFormatCode, formatCode), cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
 

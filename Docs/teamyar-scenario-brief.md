@@ -1,100 +1,95 @@
-جمع‌بندی مستندات و توافقات انجام‌شده میان **شرکت تیم‌یار** (سیستم ERP) و **شرکت تدبیر داده آویژه** (مجری راهکار RFID و سامانه سیلو) به همراه سناریوی یکپارچه گام‌به‌گام تعاملی به شرح زیر است:
+# Silo to TeamYar API Integration Specification & Operational Scenarios
+
+## 1. Core Architectural & Protocol Principles
+
+- **Batch-Based Tracking (Indivisible Batches):**
+  - Products in TeamYar are identified by unique enterprise-level Batch Numbers (`productSerial`).
+  - Individual items do not carry unique serial numbers; RFID tags map directly to a batch/serial number.
+  - Batches are indivisible in operations—they are transferred, registered, or consumed in their entirety.
+
+- **Queueing & Idempotency Rules:**
+  - **Sender-Side Queueing:** The sending system maintains and manages its retry queue. The receiving system processes requests synchronously without maintaining incoming queues.
+  - **Request Idempotency (`commandUniqueId`):** Every HTTP POST payload carries a unique GUID (`commandUniqueId`). If a request is re-sent due to network disruption and was previously processed, the receiving system returns HTTP 409 (Conflict). The sender interprets HTTP 409 as a successful execution and clears the item from its queue.
+  - **Historical Response Querying:** The endpoint `GetRequestResponse` allows querying historical responses by `commandUniqueId` to prevent duplicate processing.
+
+- **Stable Sales Document Reference:**
+  - The persistent identifier for sales transactions across both platforms is the **Sales Authorization Code (`salesDocumentCode` / `documentCode`)**.
+  - Converting a sales authorization to a delivery receipt or sales invoice in TeamYar does not alter this master identifier, ensuring reference stability throughout the dispatch workflow.
+
+- **Physical Movements vs. ERP Edits:**
+  - Scans recorded by Silo (RFID gates/handhelds) reflect physical reality and cannot be overwritten or deleted by subsequent ERP edits.
+  - If a document is edited after physical inventory movement, a Return-to-Warehouse document must first be issued in TeamYar and transmitted via `DocumentForGeneral` to reverse the physical movement in Silo before creating a new document.
 
 ---
 
-### ۱. اصول کلیدی معماری و قواعد پایه یکپارچه‌سازی
+## 2. Web Service Endpoints Provided by Silo (`TeamYarController`)
 
-* **مبنای شناسایی کالا (سری ساخت):** در سیستم تیم‌یار کالاها دارای سریال مجزا نبوده و با **شماره سری ساخت (Batch)** شناخته می‌شوند که در سطح سازمان یکتا است. هر تگ RFID به یک سری ساخت متصل می‌شود و سری‌های ساخت در این پروژه تقسیم‌ناپذیر بوده و به‌طور کامل جابه‌جا یا مصرف می‌شوند.
-* **مدیریت صف (Queueing):** مدیریت و نگهداری صف درخواست‌ها صرفاً در سمت **سیستم ارسال‌کننده** انجام می‌شود. سیستم دریافت‌کننده درخواست‌ها را به‌صورت هم‌زمان پردازش کرده و پاسخ را برمی‌گرداند.
-* **شناسه یکتای درخواست (`commandUniqueId`) و ارسال مجدد:** تمام پیام‌ها دارای یک شناسه یکتا (GUID) هستند. اگر درخواستی به‌دلیل خطای شبکه دوباره ارسال شود و قبلاً ثبت شده باشد، پاسخ با کد **HTTP 409** بازگردانده می‌شود که توسط فرستنده به عنوان **عملیات موفق** تلقی شده و از صف خارج می‌گردد. همچنین امکان استعلام پاسخ قبلی از طریق متد `GetRequestResponse` وجود دارد.
-* **شناسه پایداری اسناد فروش:** کلید مبادله اسناد فروش بین دو سیستم، **شماره مجوز فروش (`salesDocumentCode` / `documentCode`)** است؛ زیرا تبدیل مجوز فروش به حواله تحویل فروش یا فاکتور در تیم‌یار باعث تغییر کلید سند نمی‌شود و شماره مجوز همواره ثابت می‌ماند.
-* **ماهیت جابه‌جایی‌های فیزیکی و ویرایش اسناد:** جابه‌جایی‌های ثبت‌شده در سامانه RFID، رویدادهای فیزیکی واقعی هستند. اگر سندی پس از جابه‌جایی فیزیکی در ERP ویرایش شود، امکان حذف یا بازنویسی مستقیم تاریخچه در RFID وجود ندارد؛ بلکه ابتدا باید **سند برگشت به انبار** صادر شود تا جابه‌جایی معکوس ثبت گردد و سپس سند جدید ایجاد شود.
+Silo exposes 10 RESTful HTTP POST endpoints under `{BaseUrl}/RfidCore/v3/TeamYar/{ActionName}` accepting camelCase JSON payloads:
 
----
-
-### ۲. تفکیک وظایف و تعهدات طرفین
-
-#### **الف) اقدامات و تعهدات شرکت آویژه (سامانه سیلو / RFID):**
-1. **ارائه و توسعه وب‌سرویس ۱۰ اکشنی (`TeamYarController`):**
-   * **`SaveTag`:** دریافت اطلاعات سری ساخت جدید از تیم‌یار جهت ثبت تگ و چاپ برچسب.
-   * **`UpdateTagCount`:** دریافت ویرایش مقادیر اصلی/فرعی و واحدها.
-   * **`VerifyLocate`:** دریافت تاییدیه نهایی ثبت جابه‌جایی از سمت تیم‌یار.
-   * **`SerialConsumption`:** ثبت و تغییر وضعیت سری ساخت به «مصرف‌شده».
-   * **`DocumentForSales`:** دریافت اسناد مجوز فروش، ویرایش یا ابطال آن‌ها.
-   * **`RevokeTags`:** ثبت ابطال سری‌های ساخت.
-   * **`GetTagsBySerials`:** پاسخ به استعلام وضعیت و موقعیت فعلی تگ‌ها.
-   * **`DocumentForGeneral`:** دریافت اسناد عمومی انبار (رسید خرید، حواله انتقال، مصرف مرکز، برگشت به انبار).
-   * **`GetRequestResponse`:** بازگرداندن پاسخ ذخیره‌شده درخواست‌های قبلی.
-   * **`SetPrintFormat`:** دریافت و ثبت کد قالب چاپ مشخص برای سری‌های ساخت.
-2. **ارسال ۴ پیام رویدادمحور (Push Messages) به تیم‌یار:**
-   * **`TagRegistered`:** اعلام چسبانده شدن و رجیستر تگ روی کالا به همراه EPC.
-   * **`Locate`:** اعلام جابه‌جایی فیزیکی کالا بین انبارها (از جمله انبار بارانداز کد ۲۰۷ و انبار ضایعات کد ۲۱۱).
-   * **`QcResult`:** ارسال نتیجه کنترل کیفیت (۱=قبول، ۲=مردود/Freeze) به همراه فرم پاسخ‌ها.
-   * **`ExitConfirmed`:** اعلام خروج کامل اقلام مجوز فروش از گیت خروج همراه با پلاک خودرو، بارنامه و نام راننده.
-3. **مدیریت سخت‌افزارها و هشدارها:**
-   * تنظیم گیت‌ها و هندهلدها جهت هشدار هنگام قرائت تگ‌های رجیسترنشده.
-   * جلوگیری از خروج کالا از گیت در صورت عدم تطبیق کامل اقلام با سند فروش.
-   * ماندگار کردن صف ارسال پیام‌ها تا دریافت کد HTTP 200 یا 409 از تیم‌یار.
-
-#### **ب) اقدامات و تعهدات شرکت تیم‌یار (سامانه ERP):**
-1. **تولید و ارسال اطلاعات اولیه:**
-   * تولید شماره یکتای سری ساخت (Batch) و ارسال آن به آویژه با اکشن `SaveTag` به محض صدور رسید پیش‌نویس.
-   * ارسال اسناد مجوز فروش شامل سربرگ و آرایه اقلام کالا با اکشن `DocumentForSales`.
-   * ارسال اسناد عمومی و مبادلات انبار با اکشن `DocumentForGeneral`.
-2. **پردازش پیام‌های دریافتی و نهایی‌سازی اسناد:**
-   * نهایی‌سازی تعدادی اسناد رسید ورود به محض دریافت پیام `TagRegistered`.
-   * ثبت پیش‌نویس اسناد انتقال با دریافت پیام `Locate` و فراخوانی اکشن `VerifyLocate` پس از تایید انباردار جهت همگام‌سازی.
-   * نهایی‌سازی ثبت تعدادی حواله فروش و صدور مجوز خروج پس از دریافت پیام `ExitConfirmed`.
-3. **مدیریت صف و احراز هویت:**
-   * مدیریت صف درخواست‌های ارسالی به آویژه و ارسال مجدد با همان `commandUniqueId` در صورت بروز خطا.
-   * تامین محیط امن ارتباطی (HTTPS) و ارائه توکن Bearer معتبر.
+1. **`SaveTag`**: Receives batch definitions, initial quantities (primary/secondary), warehouse codes, and print layout parameters when a draft receiving voucher is issued in TeamYar.
+2. **`UpdateTagCount`**: Updates primary (`originalCount`) and secondary (`subCount`) quantities or unit descriptions without re-issuing batch identifiers.
+3. **`VerifyLocate`**: Receives final verification from TeamYar once the warehouse keeper confirms physical inventory relocations.
+4. **`SerialConsumption`**: Receives direct batch consumption notifications initiated in TeamYar, updating batch status to "Used".
+5. **`DocumentForSales`**: Receives Sales Authorization documents (supports `opType`: 1=Save, 2=Update, 3=Revoke) including header parameters and line item arrays.
+6. **`RevokeTags`**: Processes batch revocation requests accompanied by document codes and reason descriptions.
+7. **`GetTagsBySerials`**: Returns batch status (1=Active, 2=Freezed, 3=Used, 4=Revoked, 5=Exited), EPC codes, current warehouse code, and specific warehouse location.
+8. **`DocumentForGeneral`**: Receives general warehouse transaction documents (Purchase Receipts [Type 1], Transfer Receipts [Type 36], Center Consumption [Type 4], and Return-to-Warehouse).
+9. **`GetRequestResponse`**: Queries the stored execution result of a previous request using its `commandUniqueId`.
+10. **`SetPrintFormat`**: Assigns specific print layout template codes (`printFormatCode`) to target batches for label generation.
 
 ---
 
-### ۳. سناریوی یکپارچه و گام‌به‌گام اجرایی (۵ فرآیند اصلی)
+## 3. Real-Time Event Push Messages (Silo to TeamYar)
 
-```
-[تیم‌یار: صدور رسید پیش‌نویس & SaveTag] ───► [آویژه: چسباندن تگ RFID & TagRegistered]
-                                                               │
-[تیم‌یار: ثبت تعدادی انبار] ◄─── [آویژه: ارسال QcResult] ◄─────┘
-                                       │
-                                       ▼
-  [انتقال انبار: پیام Locate از آویژه ──► بررسی انباردار ──► فراخوانی VerifyLocate]
-                                       │
-                                       ▼
-  [فرآیند فروش: ارسال DocumentForSales ──► اسکن بارانداز (Locate 207) ──► خروج از گیت (ExitConfirmed)]
-```
+Silo transmits 4 event-driven push messages to TeamYar endpoint `POST /public/bot/run/` with Bearer token authentication:
 
-#### **گام ۱: ورود کالا و مواد اولیه**
-1. **ثبت اولیه:** رسید کالای ورودی به صورت پیش‌نویس در تیم‌یار ثبت شده و شماره سری ساخت ایجاد می‌شود.
-2. **ثبت در RFID:** تیم‌یار با فراخوانی اکشن `SaveTag` اطلاعات کالا، انبار، واحدها و داده‌های چاپ برچسب را به آویژه می‌فرستد.
-3. **تگ‌گذاری:** کاربر آویژه تگ RFID را روی کالا چسبانده و ثبت می‌کند. آویژه پیام `TagRegistered` شامل EPC و سری ساخت را برای تیم‌یار ارسال می‌کند.
-4. **کنترل کیفیت (QC):** آزمایش QC با دستگاه هندهلد انجام شده و آویژه پیام `QcResult` را می‌فرستد:
-   * در صورت **قبولی (result=1)**: کالا آماده جابه‌جایی می‌شود.
-   * در صورت **مردودی (result=2)**: تگ در سیستم آویژه فریز (Freeze) شده و امکان جابه‌جایی نخواهد داشت.
-5. **نهایی‌سازی رسید:** تیم‌یار پس از تایید QC و دریافت `TagRegistered` ثبت تعدادی رسید را نهایی می‌کند.
-
-#### **گام ۲: انتقال و جابه‌جایی بین انبارها**
-1. **شناسایی فیزیکی:** کالا با عبور از گیت یا اسکن هندهلد جابه‌جا می‌شود.
-2. **اعلام به ERP:** آویژه پیام `Locate` شامل کد انبار مبدأ، مقصد، لیست سریال‌ها و `operationCode` را برای تیم‌یار می‌فرستد.
-3. **تایید انباردار:** تیم‌یار حواله/رسید انتقال را به‌صورت پیش‌نویس ثبت کرده و انباردار آن را بررسی و تایید می‌کند.
-4. **همگام‌سازی نهایی:** پس از ثبت تعدادی در تیم‌یار، اکشن `VerifyLocate` فراخوانی می‌شود تا وضعیت تگ‌ها در سامانه آویژه نیز نهایی گردد.
-*(نکته: انتقال به انبار ضایعات نیز با همین پیام `Locate` و تعیین انبار مقصد ضایعات انجام می‌شود).*
-
-#### **گام ۳: فرآیند مصرف در جریان تولید**
-1. **ثبت مصرف:** با مصرف سری ساخت در خط تولید، فرم مصرف در تیم‌یار ثبت می‌شود.
-2. **به‌روزرسانی RFID:** تیم‌یار اکشن `SerialConsumption` را فراخوانی کرده و لیست سری‌های ساخت مصرف‌شده را می‌فرستد تا وضعیت آن‌ها در آویژه به «مصرف‌شده» (Used) تغییر یابد. (مصرف به صورت کامل انجام می‌شود).
-
-#### **گام ۴: فروش و خروج کالا**
-1. **ارسال مجوز فروش:** با صدور مجوز فروش در تیم‌یار، اکشن `DocumentForSales` (شامل شماره مجوز فروش و اقلام کالا) به آویژه ارسال می‌شود.
-2. **انتقال به بارانداز:** کالاها در انبار محصول اسکن شده و آویژه پیام `Locate` با کد انبار مقصد بارانداز (کد ۲۰۷) و ارجاع به شماره مجوز فروش را به تیم‌یار می‌فرستد.
-3. **خروج از گیت:** کالاها از گیت خروج عبور می‌کنند. گیت تطبیق کامل سریال‌ها با مجوز فروش را کنترل می‌کند.
-4. **تایید خروج:** با شناسایی کامل کالاها، آویژه پیام `ExitConfirmed` (به همراه شماره مجوز، کد گیت، پلاک خودرو، بارنامه و راننده) را ارسال می‌کند.
-5. **صدور سند نهایی:** تیم‌یار حواله فروش را ثبت تعدادی کرده و مجوز خروج را صادر می‌کند.
-
-#### **گام ۵: مدیریت ویرایش، ابطال و مرجوعی**
-* **ویرایش سند قبل از جابه‌جایی:** ویرایش سند فروش در تیم‌یار انجام و مجدداً با اکشن مربوطه برای آویژه ارسال می‌شود.
-* **ویرایش سند پس از جابه‌جایی فیزیکی:** ابتدا سند برگشت به انبار صادر و از طریق اکشن `DocumentForGeneral` به آویژه ارسال می‌شود تا جابه‌جایی معکوس ثبت گردد؛ سپس سند جدید صادر می‌شود.
-* **اصلاح مقادیر پس از رد QC:** برای اصلاح مقدار کالا، اکشن `UpdateTagCount` فراخوانی می‌شود و نیازی به ابطال سری نیست. اما اگر کد کالا تغییر کند، سری ساخت قبلی با `RevokeTags` ابطال شده و سری جدید با `SaveTag` تعریف می‌شود.
+1. **`TagRegistered`**: Triggered when an RFID tag is physically attached and registered. Sends EPC, batch serial, quantity, and warehouse metadata to enable TeamYar to finalize draft receiving vouchers.
+2. **`Locate`**: Triggered when physical movement is scanned at gates or via handheld devices. Contains `operationCode`, source/destination warehouse codes (e.g., Staging Dock 207, Scrap Warehouse 211), and serial arrays.
+3. **`QcResult`**: Triggered upon completion of Quality Control inspection via handheld devices. Contains `result` (1=Pass, 2=Fail/Freeze) and inspection responses. Failed batches (result=2) are frozen in Silo to prevent authorization for movement or dispatch.
+4. **`ExitConfirmed`**: Triggered when all items belonging to a Sales Authorization clear the exit gate. Contains `salesDocumentCode`, `gateCode`, vehicle plate number, waybill number, and driver name.
 
 ---
+
+## 4. Interactive Production Consumption Protocol
+
+To manage tag-scanned material consumption on the production floor:
+
+1. **`ConsumptionRequest` (Silo → TeamYar):** Initiated when an operator scans an RFID tag. Silo transmits `commandUniqueId`, `eventTime`, `serials`, `location`, `requestedBy`, `consumptionUnit`, and `requestingUnit`.
+2. **Draft Creation:** TeamYar generates a draft consumption voucher for warehouse keeper review.
+3. **`ConsumptionDecision` (TeamYar → Silo):** TeamYar posts back the decision (`status`: `approved` or `rejected`), `documentCode`, `date`, approved `serials`, and `reason`.
+4. **`ConsumptionCancel` (Silo → TeamYar):** If an operator mistakenly scans an item in Silo, Silo sends `ConsumptionCancel` with the original `commandUniqueId` to void the pending request before TeamYar approval.
+
+---
+
+## 5. End-to-End Operational Scenarios
+
+### Scenario A: Raw Material Receiving & Quality Control
+1. Draft receiving voucher created in TeamYar → generates batch number.
+2. TeamYar calls `SaveTag` to transmit batch details and printing parameters to Silo.
+3. Operator attaches RFID tag → Silo pushes `TagRegistered` (EPC and batch serial) to TeamYar.
+4. Quality Control inspection conducted on handheld → Silo pushes `QcResult`.
+   - If Pass (`result=1`): Batch becomes available for transfer/consumption.
+   - If Fail (`result=2`): Batch is frozen in Silo and movement is blocked.
+5. TeamYar finalizes inventory receipt upon receiving `TagRegistered` and a passing `QcResult`.
+
+### Scenario B: Inter-Warehouse & Scrap Transfers
+1. Physical movement scanned by gate/handheld.
+2. Silo pushes `Locate` message to TeamYar with `operationCode`, source warehouse, and destination warehouse (Destination 211 for scrap).
+3. TeamYar creates a draft transfer voucher for warehouse keeper review.
+4. Upon approval, TeamYar calls `VerifyLocate` with `operationCode` to finalize batch status in Silo.
+
+### Scenario C: Production Material Consumption
+- **Tag Scan (Silo-Initiated):** Scan tag → Silo sends `ConsumptionRequest` → TeamYar creates draft → Keeper approves/rejects → TeamYar calls `ConsumptionDecision` (or Silo cancels via `ConsumptionCancel`).
+- **Manual Slip (TeamYar-Initiated):** Voucher entered in TeamYar → TeamYar calls `SerialConsumption` in Silo to mark batches as "Used".
+
+### Scenario D: Sales Dispatch & Exit Gate Clearance
+1. Sales Authorization created in TeamYar → Sent to Silo via `DocumentForSales`.
+2. Goods moved to Staging Dock (Warehouse 207) → Silo sends `Locate` with `destinationWarehouseCode = 207` and `salesDocumentCode`.
+3. Vehicle passes Exit Gate → System validates 100% item match against Sales Authorization.
+4. Silo pushes `ExitConfirmed` with vehicle plate, waybill, and driver details.
+5. TeamYar finalizes delivery invoice and issues official exit permit.
+
+### Scenario E: Document Edits, Reversals, & Revocations
+- **Pre-Movement Edit:** Order edited before physical scan → Re-sent via `DocumentForSales` (`opType = 2`).
+- **Post-Movement Edit:** Return-to-Warehouse document created in TeamYar and sent via `DocumentForGeneral` to reverse physical relocation before issuing new documents.
+- **QC Quantity Adjustment / Code Change:** Quantity changes use `UpdateTagCount`. Product code changes require revoking old batch via `RevokeTags` and creating a new batch via `SaveTag`.

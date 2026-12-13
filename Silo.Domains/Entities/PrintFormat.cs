@@ -12,6 +12,10 @@ public class PrintFormat
     [Required]
     public string Name { get; set; }
 
+    [Column("fld_PrintFormatCode")]
+    [MaxLength(50)]
+    public string? PrintFormatCode { get; set; }
+
     [Column("fld_PageTitle")]
     [MaxLength(256)]
     [Required]

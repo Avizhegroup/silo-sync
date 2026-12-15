@@ -1493,7 +1493,6 @@ public class WmsController : SiloBaseControllerVersion2
             }
 
             serials = lines
-                .Skip(1)
                 .Select(line => line.Trim())
                 .Where(line => !string.IsNullOrWhiteSpace(line))
                 .ToList();

@@ -5,7 +5,6 @@ using AReport;
 using AReport.Blazor;
 using Silo.Modules.Ai;
 using Silo.Profiles;
-using Telerik.Blazor.Services;
 
 namespace Silo;
 

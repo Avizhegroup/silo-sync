@@ -54,6 +54,6 @@ public partial class ExportService(IJSRuntime JSRuntime
                 AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
             });
 
-        await JSRuntime.InvokeVoidAsync("window.open", $"report/view/{key}", "_blank");
+        await JSRuntime.InvokeVoidAsync("openLink", $"report/viewer/{key}");
     }
 }

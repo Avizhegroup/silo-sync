@@ -1,0 +1,26 @@
+﻿@page "/report/viewer/{Key}"
+@inherits SiloBasePage
+@namespace Silo.Pages.Reports
+
+<PageTitle>@Title</PageTitle>
+
+@if (Report is null && !IsLoading)
+{
+    <div class="alert alert-warning" style="margin:20px;">
+        گزارش یافت نشد یا منقضی شده است. لطفاً دوباره گزارش را ایجاد کنید.
+    </div>
+}
+else
+{
+    <TelerikPdfViewer Data="DataArray"
+                      Width="100%"
+                      Height="900px"
+                      Zoom="1.0m">
+    </TelerikPdfViewer>
+}
+
+<TelerikLoaderContainer Visible="IsLoading"
+                        LoaderPosition="@LoaderPosition.End"
+                        LoaderType="LoaderType.InfiniteSpinner"
+                        Text="@TextResources.APP_StringKeys_Loading">
+</TelerikLoaderContainer>

@@ -293,5 +293,49 @@
     </ModalBodyContentHtml>
 </Modal>
 
+<Modal Buttons="ModalButtons.YesCancel"
+       ModalTitle="انتخاب منوی والد نوع عملیات"
+       @ref="ModalActionTypeMenu"
+       Size="ModalSize.Normal"
+       CancelBtnText="@TextResources.APP_StringKeys_Close"
+       YesBtnText="@TextResources.APP_StringKeys_Choose"
+       OnYesModal="OnConfirmActionTypeMenu">
+
+    <ModalBodyContentHtml>
+        <div class="text-align-center">
+
+            <div class="form-section">
+                <label>منوی والد ثبت عملیات:</label>
+
+                <TelerikDropDownList Data="@ActionTypeParentLinks"
+                                     TextField="@nameof(GetAllMenuLinksVm.DisplayTitle)"
+                                     ValueField="@nameof(GetAllMenuLinksVm.Id)"
+                                     @bind-Value="SelectedActionMenuParentId"
+                                     DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                     Filterable="true"
+                                     FilterOperator="StringFilterOperator.Contains"
+                                     Width="100%"
+                                     Class="drop-all">
+                </TelerikDropDownList>
+            </div>
+
+            <div class="form-section">
+                <label>منوی والد گزارش عملیات:</label>
+
+                <TelerikDropDownList Data="@ActionTypeParentLinks"
+                                     TextField="@nameof(GetAllMenuLinksVm.DisplayTitle)"
+                                     ValueField="@nameof(GetAllMenuLinksVm.Id)"
+                                     @bind-Value="SelectedReportMenuParentId"
+                                     DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                     Filterable="true"
+                                     FilterOperator="StringFilterOperator.Contains"
+                                     Width="100%"
+                                     Class="drop-all">
+                </TelerikDropDownList>
+            </div>
+
+        </div>
+    </ModalBodyContentHtml>
+</Modal>
 
 

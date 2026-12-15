@@ -39,8 +39,9 @@ public class UpdateActionTypeByIdHandler(WmsApiContext context, IMapper mapper)
 
         actionType.ActiveControls = JsonConvert.SerializeObject(activeControlsDict);
 
-
         context.ActionTypes.Update(actionType);
+
+        var createHandler = new CreateNewActionTypeHandler(context, mapper);
 
         return new()
         {

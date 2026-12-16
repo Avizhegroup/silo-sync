@@ -153,4 +153,18 @@ public class TeamYarController (ILogger<LibraryController> logger
             Value = response.Result
         });
     }
+
+    /// <summary>
+    /// تصمیم تیم‌یار درباره‌ی درخواست مصرف (تایید یا رد)
+    /// </summary>
+    [HttpPost("[action]")]
+    public async Task<IActionResult> ConsumptionDecision(ConsumptionDecisionCommand request)
+    {
+        var response = await mediator.Send<ConsumptionDecisionVm>(request);
+        return Ok(new ApiResponse<bool>()
+        {
+            Successful = true,
+            Value = response.Result
+        });
+    }
 }

@@ -13,4 +13,9 @@ public class GetAllPrintFormatDto
     public string Path { get; set; }
 
     public int? ActionTypeId { get; set; }
+
+    /// <summary>
+    /// کد قالب چاپ (SetPrintFormat تیم‌یار)
+    /// </summary>
+    public string? PrintFormatCode { get; set; }
 }

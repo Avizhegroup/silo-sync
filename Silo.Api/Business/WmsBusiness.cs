@@ -11190,7 +11190,8 @@ ORDER BY
                         , GateCode
                         , ActionUser
                         , MovementActionDocumentId
-                        , _listGateResult.Select(g => g.ProductSerial));
+                        , _listGateResult.Select(g => g.ProductSerial)
+                        , MovementActionTruckCrossId);
 
                     return true;
                 }
@@ -11636,7 +11637,8 @@ WHERE        (tbl_UHF_ReaderLog.fld_InventoryId = @LogGateActionId)   AND (tbl_U
                         , GateCode
                         , ActionUser
                         , MovementActionDocumentId
-                        , _listProductSerials.Split(',').Select(s => s.Trim().Trim('\'')));
+                        , _listProductSerials.Split(',').Select(s => s.Trim().Trim('\''))
+                        , MovementActionTruckCrossId);
 
                     return true;
                 }
@@ -29341,15 +29343,19 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
                                 .ToList();
 
         var blockedSerials = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var blockedIds = new HashSet<string>(StringComparer.Ordinal);
         var allSent = true;
 
         foreach (var sec in pending)
         {
             var serials = TeamYarMessageSerializer.GetSerials(sec.Data);
+            var original = TeamYarMessageSerializer.GetOriginalCommandUniqueId(sec.Data);
 
-            if (serials.Any(blockedSerials.Contains))
+            // A message waits for the earlier message of its serial, and a cancel waits for the request it voids.
+            if (serials.Any(blockedSerials.Contains) || (original is not null && blockedIds.Contains(original)))
             {
                 allSent = false;
+                blockedIds.Add(sec.EventId);
 
                 continue;
             }
@@ -29377,6 +29383,7 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
             {
                 allSent = false;
                 blockedSerials.UnionWith(serials);
+                blockedIds.Add(sec.EventId);
 
                 logger.LogWarning("STeamYar: TeamYar answered {StatusCode} for SEC record {SecId}.", result.StatusCode, sec.Id);
             }
@@ -29514,7 +29521,8 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
         , string gateCode
         , string userId
         , string documentId
-        , IEnumerable<string> serials)
+        , IEnumerable<string> serials
+        , string truckCrossId = "0")
     {
         if (!IsTeamYarEnabled() || serials is null)
         {
@@ -29536,7 +29544,7 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
 
             if (actionType == exitActionType.ToString())
             {
-                SaveTeamYarExitConfirmedSec(documentId, gateCode, userId, teamYarSerials);
+                SaveTeamYarExitConfirmedSec(documentId, gateCode, userId, teamYarSerials, truckCrossId);
 
                 return;
             }
@@ -29572,7 +29580,7 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
         }
     }
 
-    private void SaveTeamYarExitConfirmedSec(string salesDocumentCode, string gateCode, string userId, List<string> serials)
+    private void SaveTeamYarExitConfirmedSec(string salesDocumentCode, string gateCode, string userId, List<string> serials, string truckCrossId)
     {
         if (salesDocumentCode.HasNoValue() || salesDocumentCode == "0" || gateCode.HasNoValue() || gateCode == "-1")
         {
@@ -29581,14 +29589,139 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
             return;
         }
 
+        // The vehicle plate, the waybill number and the driver come from the truck cross record of the exit action.
+        string vehiclePlate = null;
+        string waybillNumber = null;
+        string driverName = null;
+
+        if (long.TryParse(truckCrossId, out var truckId) && truckId > 0)
+        {
+            var truck = apiContext.Crosses.AsNoTracking()
+                                  .Where(t => t.Id == truckId)
+                                  .Select(t => new { t.Plaque, t.PresentShipmentNumber, t.DriverName })
+                                  .FirstOrDefault();
+
+            vehiclePlate = truck?.Plaque.HasValue() == true ? truck.Plaque : null;
+            waybillNumber = truck?.PresentShipmentNumber.HasValue() == true ? truck.PresentShipmentNumber : null;
+            driverName = truck?.DriverName.HasValue() == true ? truck.DriverName : null;
+        }
+
         foreach (var chunk in serials.Chunk(TeamYarConstants.MaxRowsPerMessage))
         {
             SaveTeamYarSec(new TeamYarExitConfirmedMessage
             {
                 SalesDocumentCode = salesDocumentCode,
                 GateCode = gateCode,
-                Serials = chunk.ToList()
+                Serials = chunk.ToList(),
+                VehiclePlate = vehiclePlate,
+                WaybillNumber = waybillNumber,
+                DriverName = driverName
             }, userId, gateCode);
+        }
+    }
+
+    /// <summary>
+    /// ConsumptionRequest: an operator scanned tags for production consumption. The handheld calls this method like any
+    /// other S method. The message is saved into SEC (status 1) and sent by STeamYar.
+    /// Returns the commandUniqueId of the request (the operator needs it to cancel), several ids joined with ',' when there
+    /// are more than 500 serials, or an empty text when nothing was saved (TeamYar:Enabled is false, or no serial came from TeamYar).
+    /// </summary>
+    public string SSaveTeamYarConsumptionRequest(List<string> serials
+        , string location
+        , string requestedBy
+        , string consumptionUnit
+        , string requestingUnit
+        , string username
+        , string deviceCode)
+    {
+        if (!IsTeamYarEnabled() || serials is null)
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            var teamYarSerials = GetTeamYarSerials(serials);
+
+            if (teamYarSerials.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            var requester = requestedBy.HasValue() ? requestedBy : GetTeamYarUserName(username);
+            var ids = new List<string>();
+
+            foreach (var chunk in teamYarSerials.Chunk(TeamYarConstants.MaxRowsPerMessage))
+            {
+                var message = new TeamYarConsumptionRequestMessage
+                {
+                    Serials = chunk.ToList(),
+                    Location = location.HasValue() ? location : null,
+                    RequestedBy = requester,
+                    ConsumptionUnit = consumptionUnit.HasValue() ? consumptionUnit : null,
+                    RequestingUnit = requestingUnit.HasValue() ? requestingUnit : null
+                };
+
+                SaveTeamYarSec(message, username, deviceCode);
+                ids.Add(message.CommandUniqueId);
+            }
+
+            return string.Join(",", ids);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not save the TeamYar ConsumptionRequest message.");
+
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// ConsumptionCancel: the operator scanned by mistake, so the pending request is voided before TeamYar approves it.
+    /// Returns true when the cancel is saved (or was saved before). It returns false when the request is unknown or when its
+    /// serials are already consumed, which means TeamYar approved it.
+    /// </summary>
+    public bool SCancelTeamYarConsumptionRequest(string requestCommandUniqueId, string username, string deviceCode)
+    {
+        if (!IsTeamYarEnabled() || requestCommandUniqueId.HasNoValue())
+        {
+            return false;
+        }
+
+        try
+        {
+            var id = requestCommandUniqueId.Trim();
+
+            var request = apiContext.StructuredExternalConnections.AsNoTracking()
+                                    .FirstOrDefault(x => x.Type == TeamYarActions.ConsumptionRequest && x.EventId == id);
+
+            if (request is null)
+            {
+                return false;
+            }
+
+            if (apiContext.StructuredExternalConnections.AsNoTracking()
+                          .Any(x => x.Type == TeamYarActions.ConsumptionCancel && x.Data.Contains(id)))
+            {
+                return true;
+            }
+
+            var serials = TeamYarMessageSerializer.GetSerials(request.Data);
+
+            if (apiContext.Tags.AsNoTracking().Any(t => serials.Contains(t.ProductSerial) && t.Deactivate == true))
+            {
+                return false;
+            }
+
+            SaveTeamYarSec(new TeamYarConsumptionCancelMessage { OriginalCommandUniqueId = id }, username, deviceCode);
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not save the TeamYar ConsumptionCancel message for request {RequestId}.", requestCommandUniqueId);
+
+            return false;
         }
     }
 

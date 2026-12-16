@@ -155,7 +155,8 @@ public partial class PrintFormatManage
             Name = printFormat.Name,
             PageTitle = printFormat.PageTitle,
             Path = printFormat.Path,
-            ActionTypeId = printFormat.ActionTypeId
+            ActionTypeId = printFormat.ActionTypeId,
+            PrintFormatCode = printFormat.PrintFormatCode
         };
 
 

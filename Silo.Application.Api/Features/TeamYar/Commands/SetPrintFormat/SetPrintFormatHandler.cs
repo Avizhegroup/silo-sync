@@ -5,7 +5,7 @@ namespace Silo.Application.Api.Features;
 
 /// <summary>
 /// Sets the print format code of serials.
-/// The code must match a print format (by name, or by id when it is a number).
+/// The code must be the PrintFormatCode of a print format.
 /// </summary>
 public class SetPrintFormatHandler(WmsApiContext context
     , ILogger<SetPrintFormatHandler> logger)
@@ -26,10 +26,8 @@ public class SetPrintFormatHandler(WmsApiContext context
             throw TeamYarHelper.Validation(errors);
         }
 
-        var hasId = int.TryParse(formatCode, out var formatId);
-
         var formatExists = await context.PrintFormats.AsNoTracking()
-                                        .AnyAsync(f => f.Name == formatCode || (hasId && f.Id == formatId), cancellationToken);
+                                        .AnyAsync(f => f.PrintFormatCode == formatCode, cancellationToken);
 
         if (!formatExists)
         {

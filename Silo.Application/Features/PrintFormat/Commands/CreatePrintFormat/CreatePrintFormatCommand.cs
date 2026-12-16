@@ -13,4 +13,10 @@ public class CreatePrintFormatCommand : IRequest<CreatePrintFormatVm>
     public string Path { get; set; }
 
     public int? ActionTypeId { get; set; }
+
+    /// <summary>
+    /// کد قالب چاپ؛ تیم‌یار با همین کد قالب چاپ را برای سری‌های ساخت مشخص می‌کند (اکشن SetPrintFormat)
+    /// </summary>
+    [MaxLength(50)]
+    public string? PrintFormatCode { get; set; }
 }

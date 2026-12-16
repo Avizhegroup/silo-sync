@@ -34,7 +34,13 @@ public static class TeamYarActions
     public const string QcResult = "QcResult";
     public const string ExitConfirmed = "ExitConfirmed";
 
-    public static readonly string[] All = [TagRegistered, Locate, QcResult, ExitConfirmed];
+    /// <summary>An operator scanned tags for production consumption (Silo asks TeamYar for a consumption voucher).</summary>
+    public const string ConsumptionRequest = "ConsumptionRequest";
+
+    /// <summary>The operator scanned by mistake, so Silo voids the pending request.</summary>
+    public const string ConsumptionCancel = "ConsumptionCancel";
+
+    public static readonly string[] All = [TagRegistered, Locate, QcResult, ExitConfirmed, ConsumptionRequest, ConsumptionCancel];
 }
 
 /// <summary>

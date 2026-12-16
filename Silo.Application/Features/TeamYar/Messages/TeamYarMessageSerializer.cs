@@ -60,6 +60,25 @@ public static class TeamYarMessageSerializer
     }
 
     /// <summary>
+    /// The commandUniqueId of the request a message refers to (ConsumptionCancel), or null.
+    /// </summary>
+    public static string? GetOriginalCommandUniqueId(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+
+            return document.RootElement.TryGetProperty("originalCommandUniqueId", out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// The text saved into the SEC response: the HTTP status code and the body TeamYar answered.
     /// </summary>
     public static string BuildResponse(int statusCode, string? body)

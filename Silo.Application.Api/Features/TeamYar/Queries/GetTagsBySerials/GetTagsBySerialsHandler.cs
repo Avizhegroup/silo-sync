@@ -5,13 +5,13 @@ namespace Silo.Application.Api.Features;
 /// <summary>
 /// Returns the status of serials.
 /// Status rules: Revoked = print record is soft deleted (tag is gone), Used = Tag.Deactivate,
-/// Exited = no warehouse and an exit movement exists, Freezed = Tag.Freeze, otherwise Active.
+/// Exited = no warehouse and an exit movement exists, Freezed = Tag.Freeze or a rejected QC (Tag.Lock), otherwise Active.
 /// The date range filters tags by their registration date, and revoked serials by their revoke date.
 /// </summary>
 public class GetTagsBySerialsHandler(WmsApiContext context)
     : IRequestHandler<GetTagsBySerialsQuery, GetTagsBySerialsVm> , ITeamYarSecHandler
 {
-    private sealed record TagRow(string Serial, string Epc, string? WarehouseCode, string? Zone, bool? Freeze, bool? Deactivate);
+    private sealed record TagRow(string Serial, string Epc, string? WarehouseCode, string? Zone, bool? Freeze, bool? Deactivate, bool? Lock);
 
     private sealed record RevokedRow(int Id, string Serial, string? Epc);
 
@@ -76,7 +76,7 @@ public class GetTagsBySerialsHandler(WmsApiContext context)
         }
 
         var tags = await tagsQuery
-            .Select(t => new TagRow(t.ProductSerial, t.TagEpc, t.TagInDestinationId, t.TagZone, t.Freeze, t.Deactivate))
+            .Select(t => new TagRow(t.ProductSerial, t.TagEpc, t.TagInDestinationId, t.TagZone, t.Freeze, t.Deactivate, t.Lock))
             .ToListAsync(cancellationToken);
 
         // Tags without a warehouse may have left through an exit movement.
@@ -143,7 +143,8 @@ public class GetTagsBySerialsHandler(WmsApiContext context)
     {
         if (tag.Deactivate == true) return GetTagsBySerialsStatusEnum.Used;
         if (exitedEpcs.Contains(tag.Epc)) return GetTagsBySerialsStatusEnum.Exited;
-        if (tag.Freeze == true) return GetTagsBySerialsStatusEnum.Freezed;
+        // A rejected QC (Tag.Lock) already blocks the movement and raises the alarm, so TeamYar sees it as frozen too.
+        if (tag.Freeze == true || tag.Lock == true) return GetTagsBySerialsStatusEnum.Freezed;
 
         return GetTagsBySerialsStatusEnum.Active;
     }

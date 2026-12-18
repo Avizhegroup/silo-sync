@@ -31,16 +31,26 @@ public class SiloAiClient : ISiloAiClient
 
     public async Task<Guid?> StartNewSessionAsync(RagDocType docType, CancellationToken cancellationToken)
     {
-        RagChatRequest request = new()
+        RagNewSessionRequest request = new()
         {
-            DocType = docType 
+            DocType = docType,
+            UseRag = _options.UseRag
         };
 
         var response = await _httpClient.PostAsJsonAsync(NewSessionEndpoint, request, cancellationToken);
 
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning(
+                "Silo AI new-session request failed with status code {StatusCode}",
+                (int)response.StatusCode);
+
+            return null;
+        }
+
         var result = await response.Content.ReadFromJsonAsync<RagChatResponse>(cancellationToken: cancellationToken);
-     
-        return result?.ConversationId;
+
+        return result is null || result.ConversationId == Guid.Empty ? null : result.ConversationId;
     }
 
     public async Task<RagChatResponse?> SendAsync(Guid? conversationId, string message, RagDocType docType, CancellationToken cancellationToken)
@@ -52,7 +62,8 @@ public class SiloAiClient : ISiloAiClient
             TopK = _options.TopK,
             IsMainChat = true,
             DocType = docType,
-            Key = _options.Key
+            Key = _options.Key,
+            UseRag = true
         };
 
         var response = await _httpClient.PostAsJsonAsync(SendEndpoint, request, cancellationToken);
@@ -65,7 +76,8 @@ public class SiloAiClient : ISiloAiClient
 
             return new()
             {
-                StatusCode = response.StatusCode
+                StatusCode = response.StatusCode,
+                ErrorMessage = await ReadErrorMessageAsync(response, cancellationToken)
             };
         }
 
@@ -86,6 +98,7 @@ public class SiloAiClient : ISiloAiClient
         content.Add(new StringContent(_options.TopK.ToString(CultureInfo.InvariantCulture)), "topK");
         content.Add(new StringContent("true"), "isMainChat");
         content.Add(new StringContent(((int)docType).ToString(CultureInfo.InvariantCulture)), "docType");
+        content.Add(new StringContent(_options.UseRag ? "true" : "false"), "useRag");
 
         if (!string.IsNullOrWhiteSpace(_options.Key))
         {
@@ -114,7 +127,8 @@ public class SiloAiClient : ISiloAiClient
 
             return new()
             {
-                StatusCode = response.StatusCode
+                StatusCode = response.StatusCode,
+                ErrorMessage = await ReadErrorMessageAsync(response, cancellationToken)
             };
         }
 

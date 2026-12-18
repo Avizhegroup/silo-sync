@@ -16,4 +16,7 @@ public class RagAiOptions
     public RagDocType DocType { get; set; } = RagDocType.GeneralChat;
 
     public string? Key { get; set; }
+
+    /// <summary>Default for new conversations: <c>false</c> = instructions-only chat (no knowledge-base retrieval).</summary>
+    public bool UseRag { get; set; } = true;
 }

@@ -39,6 +39,20 @@ public class SendChatMessageHandler(
 
         var result = await siloAiClient.SendAsync(state.ConversationId, request.Message, request.Mode, cancellationToken);
 
+        // The AI API answers 404 when the stored conversation id is unknown to the calling account
+        // (deleted, or started by another API key / customer / workspace). The local transcript is
+        // kept, so continue the same session on a fresh remote conversation instead of failing forever.
+        if (result?.StatusCode == HttpStatusCode.NotFound && state.ConversationId.HasValue)
+        {
+            logger.LogWarning(
+                "Silo AI conversation {ConversationId} was not found for user {UserId}, sessionId {SessionId}; starting a new one",
+                state.ConversationId, request.UserId, request.SessionId);
+
+            state.ConversationId = null;
+
+            result = await siloAiClient.SendAsync(null, request.Message, request.Mode, cancellationToken);
+        }
+
         if (result is null)
         {
             logger.LogWarning("Silo AI request failed for user {UserId}, sessionId {SessionId}", request.UserId, request.SessionId);
@@ -66,8 +80,8 @@ public class SendChatMessageHandler(
         if (result.StatusCode is not null)
         {
             logger.LogWarning(
-                "Silo AI returned {StatusCode} for user {UserId}, sessionId {SessionId}",
-                (int)result.StatusCode, request.UserId, request.SessionId);
+                "Silo AI returned {StatusCode} ({ErrorMessage}) for user {UserId}, sessionId {SessionId}",
+                (int)result.StatusCode, result.ErrorMessage, request.UserId, request.SessionId);
 
             return new SendChatMessageVm
             {

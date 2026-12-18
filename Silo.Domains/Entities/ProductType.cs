@@ -24,4 +24,6 @@ public class ProductType
     public string? ParentsId { get; set; }
 
     public ICollection<Product> Products { get; set; }
+    public ICollection<DynamicField> DynamicFields { get; set; }
+
 }

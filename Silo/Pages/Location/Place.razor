@@ -578,7 +578,7 @@
 </BarcodeModal>
 @if (InnerPermissions.AdditionalData.ContainsKey("ToWarehouseType"))
 {
-    DestinationOperationalType type = (DestinationOperationalType)InnerPermissions.AdditionalData["ToWarehouseType"];
+    int type = Convert.ToInt32(InnerPermissions.AdditionalData["ToWarehouseType"]);
     <LocationModal @ref="LocationModal"
                    WarehouseType="type"
                    WarehouseCode="@DirectPlaceDto.DestinationWarehouseCode"

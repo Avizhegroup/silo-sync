@@ -1,0 +1,183 @@
+﻿@page "/product/addstation"
+@using Silo.Application.Features;
+@inherits SiloBasePage
+@namespace Silo.Modules.Product.Pages
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@using Telerik.Blazor.Components
+@using Silo.Shared.Components
+
+<PageTitle>@PageTitle</PageTitle>
+
+<div class="row col-md-12">
+    <div class="card card-stats col-md-12 text-align-center" style="margin-bottom:5px; padding:12px;">
+        <EditForm Model="Request"
+                  OnInvalidSubmit="OnInvalidSubmit"
+                  OnValidSubmit="OnValidSubmit">
+            <DataAnnotationsValidator />
+            <div class=" d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 10px !important;">
+                <label style="margin-right:23px !important;"> @TextResources.APP_StringKeys_Code</label>
+                <TelerikTextBox @bind-Value="Request.Code"
+                                Class="form-control input-search-span"></TelerikTextBox>
+                <label style="margin-right:58px;">@TextResources.APP_StringKeys_Field_Title</label>
+                <TelerikTextBox @bind-Value="Request.Name"
+                                Class="form-control input-search-span"></TelerikTextBox>     
+                <label style="margin-right:36px;">نوع ایستگاه</label>
+                <TelerikDropDownList Data="StationType"
+                                     TItem="StationTypeVm"
+                                     TValue="StationTypeEnum?"
+                                     TextField="Title"
+                                     ValueField="Code"
+                                     @bind-Value="Request.Type"
+                                     DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                     Width="180px"
+                                     Class="drop-all">
+                    <DropDownListSettings>
+                        <DropDownListPopupSettings Class="text-align-right" />
+                    </DropDownListSettings>
+                </TelerikDropDownList>
+                   <label style="margin-right:38px;">MacAddress</label>
+                                  <TelerikTextBox @bind-Value="Request.MacAddress"
+                                  ReadOnly = "true"
+                                  Width="305px !important"
+                                  Class="form-control input-search-span"></TelerikTextBox>
+
+                <div style="display: none;">
+                <label style="margin-right:20px;">@TextResources.APP_StringKeys_ActionType </label>
+                <TelerikDropDownList Data="ActionTypes"
+                                     TextField="@nameof(GetAllActionTypesDto.Title)"
+                                     ValueField="@nameof(GetAllActionTypesDto.Code)"
+                                     @bind-Value="Request.ActionType"
+                                     DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                     Filterable="true"
+                                     FilterOperator="StringFilterOperator.Contains"
+                                     Width="180px"
+                                     Class="drop-all">
+                    <DropDownListSettings>
+                        <DropDownListPopupSettings Class="text-align-right" />
+                    </DropDownListSettings>
+                </TelerikDropDownList>
+
+                    <label style="margin-right:17px;">@TextResources.APP_StringKeys_ActivationStatus </label>
+                    <TelerikCheckBox @bind-Value="IsActive"></TelerikCheckBox>
+
+                    <label style="margin-right:35px;">Readers</label>
+                    <TelerikTextBox @bind-Value="Request.Readers"
+                                    Class="form-control input-search-span"></TelerikTextBox>
+
+                    <label style="margin-right:48px;">@TextResources.APP_StringKeys_Source_Warehouse</label>
+                    <TelerikDropDownList Data="Warehouses"
+                                         TextField="@nameof(GetAllWarehouseTypesDto.Title)"
+                                         ValueField="@nameof(GetAllWarehouseTypesDto.Code)"
+                                         @bind-Value="Request.From"
+                                         DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                         Filterable="true"
+                                         FilterOperator="StringFilterOperator.Contains"
+                                         Width="180px"
+                                         Class="drop-all">
+                        <DropDownListSettings>
+                            <DropDownListPopupSettings Class="text-align-right" />
+                        </DropDownListSettings>
+                    </TelerikDropDownList>
+
+                    <label style="margin-right:28px;">@TextResources.APP_StringKeys_Destination_Warehouse</label>
+                    <TelerikDropDownList Data="Warehouses"
+                                         TextField="@nameof(GetAllWarehouseTypesDto.Title)"
+                                         ValueField="@nameof(GetAllWarehouseTypesDto.Code)"
+                                         @bind-Value="Request.To"
+                                         DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                         Filterable="true"
+                                         FilterOperator="StringFilterOperator.Contains"
+                                         Width="180px"
+                                         Class="drop-all">
+                        <DropDownListSettings>
+                            <DropDownListPopupSettings Class="text-align-right" />
+                        </DropDownListSettings>
+                    </TelerikDropDownList>
+
+                    <label style="margin-right:31px;">@TextResources.APP_StringKeys_Description</label>
+                    <TelerikTextBox @bind-Value="Request.Desc"
+                                    Width="100px"
+                                    Class="form-control input-search-span"></TelerikTextBox>
+                </div>       
+            </div>
+
+            <div style="display: flex; gap: 5px;  margin-top: 12px; justify-content: flex-end;">
+                <button type="button"
+                        class="btn btn-light"
+                        @onclick="OnOpenModalClick">
+                    <MaterialIcon IconName="@MaterialIconsHelper.Checklist_rtl"></MaterialIcon>
+                </button>
+                <button type="button"
+                        class="btn btn-danger"
+                        @onclick="OnRemoveClick">
+                    <MaterialIcon IconName="@MaterialIconsHelper.Delete"></MaterialIcon>
+                </button>
+                <button type="button"
+                        class="btn btn-warning"
+                        @onclick="OnRefreshClick">
+                    <MaterialIcon IconName="@MaterialIconsHelper.Refresh"></MaterialIcon>
+                </button>
+                <button type="submit"
+                        class="btn btn-primary">
+                    <MaterialIcon IconName="@MaterialIconsHelper.Save"></MaterialIcon>
+                </button>
+            </div>
+
+        </EditForm>
+
+    </div>
+</div>
+
+<Modal Buttons="ModalButtons.OKClose"
+       ModalTitle="@TextResources.APP_StringKeys_Details"
+       @ref="ModalAction"
+       Size="ModalSize.ExtraLarge"
+       CloseBtnText="@TextResources.APP_StringKeys_Close"
+       OkBtnText="@TextResources.APP_StringKeys_Ok">
+    <ModalBodyContentHtml>
+        <div class="text-align-center">
+            @if (Stations is not null)
+            {
+                <TelerikGrid Data="Stations"
+                             PageSize="5"
+                             Navigable="true"
+                             Pageable="true"
+                             FilterMode="@GridFilterMode.FilterRow"
+                             Sortable="true">
+                    <RowTemplate Context="station">
+                        <td class="td-style td-dt">@station.Code</td>
+                        <td class="td-style td-dt">@station.Name</td>
+                        <td class="td-style td-dt">
+                            <button @onclick="async () => await OnSelectType(station)"
+                                    type="button" class="btn btn-success tr-buttom">
+                                @TextResources.APP_StringKeys_Choose
+                            </button>
+                        </td>
+                    </RowTemplate>
+                    <GridColumns>
+                        <GridColumn Field="@nameof(GetAllStationsDto.Code)" Title="کد"></GridColumn>
+                        <GridColumn Field="@nameof(GetAllStationsDto.Name)"
+                                    Title="اسم"></GridColumn>
+                        <GridColumn></GridColumn>
+                    </GridColumns>
+
+                </TelerikGrid>
+            }
+        </div>
+    </ModalBodyContentHtml>
+</Modal>
+
+<Modal Buttons="ModalButtons.Close"
+       ModalTitle="@TextResources.APP_StringKeys_Attention"
+       @ref="ModalMessage"
+       Size="ModalSize.Normal"
+       CloseBtnText="@TextResources.APP_StringKeys_Close">
+    <ModalBodyContentHtml>
+        <div class="text-align-center">
+            @MessageText
+        </div>
+    </ModalBodyContentHtml>
+</Modal>
+
+

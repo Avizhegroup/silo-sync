@@ -9,88 +9,190 @@
 
 <PageTitle>@PageTitle</PageTitle>
 
-<div class="row col-md-12">
-    <div class="card card-stats col-md-12 text-align-center" style="margin-bottom:5px; padding:12px;">
+<div class="row col-md-12">  
+    <div style="margin-bottom:5px; padding:16px 20px;">
+        <div class="form-search-span" style="margin-bottom:10px;">
         <EditForm Model="Request"
                   OnInvalidSubmit="OnInvalidSubmit"
                   OnValidSubmit="OnValidSubmit">
             <DataAnnotationsValidator />
-            <div class=" d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 10px !important;">
-                <label style="margin-right: 77px !important;">@TextResources.APP_StringKeys_Code</label>
-                <TelerikNumericTextBox @bind-Value="Request.Code"
-                                       Class="form-control input-search-span"></TelerikNumericTextBox>
-                <label style="margin-right:93px;">@TextResources.APP_StringKeys_Title</label>
-                <TelerikTextBox @bind-Value="Request.Title"
-                                Class="form-control input-search-span"></TelerikTextBox>
-                <label style="margin-right:46px;">@TextResources.APP_StringKeys_fld_ActionTypeFromDestinationType</label>
-                <TelerikMultiSelect Data="@Warehouses"
-                                    @bind-Value="Request.ChoosenFromWarehouseTypes"
-                                    TextField="Title"
-                                    ValueField="Code"
-                                    width="179px"/>
+             <div class="card card-stats col-md-12">
+           <div class="form-section">
+                        <div style="font-weight:600; margin-bottom:15px; text-align:right; margin-right:17px"> 1. اطلاعات پایه عملیات </div>
+                <div class="d-flex flex-row align-items-center flex-wrap"
+                     style="gap: 12px 20px;">
+                        @if (IsCodeReadOnly)
+                        {
+                            <div class="d-flex align-items-center" style="gap:8px;">
+                                <label style="margin-right:65px;">@TextResources.APP_StringKeys_Code :</label>
+                                <InputNumber @bind-Value="Request.Code"
+                                             class="form-control input-search-span-lg pointer"
+                                             readonly="readonly"
+                                             style="width: 220px!important;" />
+                            </div>
+                        }
 
-                <label style="margin-right:20px;">@TextResources.APP_StringKeys_ActionTypeToTypeDestinationType</label>
-                <TelerikMultiSelect Data="@Warehouses"
-                                    @bind-Value="Request.ChoosenToWarehouseTypes"
-                                    TextField="Title"
-                                    ValueField="Code"
-                                    width="179px" />
+                    <div class="d-flex align-items-center" style="gap:8px;">
+                            <label style="margin-right:56px;"> @TextResources.APP_StringKeys_Title :</label>
+                        <TelerikTextBox @bind-Value="Request.Title"
+                                        Width="220px !important"
+                                        Class="form-control input-search-span">
+                        </TelerikTextBox>
+                    </div>
+
+                    <div class="d-flex align-items-center" style="gap:8px;">
+                            <label style="margin-right:49px;"> @TextResources.APP_StringKeys_ProductType :</label>
+                        <TelerikDropDownList Data="Types"
+                                             TextField="Title"
+                                             ValueField="Code"
+                                             @bind-Value="Request.ProductType"
+                                             DefaultText="@TextResources.APP_StringKeys_NotChoosed"
+                                             Width="220px"
+                                             Class="drop-all"
+                                             Filterable="true"
+                                             FilterOperator="StringFilterOperator.Contains">
+                        </TelerikDropDownList>
+                    </div>
+                </div>
             </div>
-            <div class=" d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 2px !important;">
-                <label style="margin-right:25px;">@TextResources.APP_StringKeys_RfidPower</label>
-                <TelerikNumericTextBox @bind-Value="Request.RfidPower"
-                                       Class="form-control input-search-span"></TelerikNumericTextBox>
-                <label style="margin-right:13px;">@TextResources.APP_StringKeys_ActionTypePermitedDocStatus</label>
-                <TelerikMultiSelect Data="@DocumentStatuses"
-                                    @bind-Value="Request.ChoosenDocumentPermittedStatuses"
-                                    TextField="Title"
-                                    ValueField="Id"
-                                    width="179px" />
-                <label style="margin-right:11px;">@TextResources.APP_StringKeys_ActionTypeChangeDocStatus</label>
-                <TelerikMultiSelect Data="@DocumentStatuses"
-                                    @bind-Value="Request.ChoosenDocumentChangeStatuses"
-                                    TextField="Title"
-                                    ValueField="Id"
-                                    width="179px" />
             </div>
-            <div class=" d-flex flex-row align-items-center flex-wrap" style="margin-bottom: 2px !important; margin-top:8px;">
-                <label style="margin-right:21px;">@TextResources.APP_StringKeys_ActionControls</label>
+        <div class="card card-stats col-md-12">
+          <div class="form-section">
+                        <div style="font-weight:600; margin-bottom:15px; text-align:right; margin-right:17px"> 2. جنس عملیات </div>
+                <div class="d-flex flex-row align-items-center flex-wrap" style="gap: 12px 20px;">
+                    <div class="d-flex align-items-center" style="gap:8px;">
+                                <label style="margin-right:21px;">@TextResources.APP_StringKeys_ActionTypeKind : </label>
+                            <TelerikDropDownList Data="@ActionTypeKinds"
+                                                 TextField="Title"
+                                                 ValueField="Value"
+                                                 @bind-Value="Request.ActionTypeKind"
+                                                 @bind-Value:after="OnActionTypeKindChanged"
+                                                 Width="220px">
+                            </TelerikDropDownList>
+                    </div>
+                </div>
+            </div>
+                </div>
+         <div class="card card-stats col-md-12">
+           <div class="form-section">
+                        <div style="font-weight:600; margin-bottom:15px; text-align:right; margin-right:17px"> 3. تنظیمات انبار </div>
+                <div class="d-flex flex-row align-items-center flex-wrap" style="gap: 12px 20px;">
+                    @if (Request.ActionTypeKind == ActionTypeKindEnum.Movement)
+                    {
+                        <div class="d-flex align-items-center" style="gap:8px;">
+                                <label style="margin-right:21px;"> @TextResources.APP_StringKeys_fld_ActionTypeFromDestinationType :</label>
+                            <TelerikMultiSelect Data="@Warehouses"
+                                                @bind-Value="Request.ChoosenFromWarehouseTypes"
+                                                TextField="Title"
+                                                ValueField="Code"
+                                                Width="220px" />
+                        </div>
+                    }
+
+                    <div class="d-flex align-items-center" style="gap:8px;">
+                            <label style="margin-right:18px;">@TextResources.APP_StringKeys_ActionTypeToTypeDestinationType : </label>
+                        <TelerikMultiSelect Data="@Warehouses"
+                                            @bind-Value="Request.ChoosenToWarehouseTypes"
+                                            TextField="Title"
+                                            ValueField="Code"
+                                            Width="220px" />
+                    </div>
+                        @if (Request.ActionTypeKind == ActionTypeKindEnum.Movement)
+                        {
+                            <div class="d-flex align-items-center" style="gap:8px;">
+                                <label> @TextResources.APP_StringKeys_ChangeTagLocation : </label>
+                                <TelerikCheckBox @bind-Value="IsChangeTagLocation" />
+                            </div>
+                        }
+                    </div>
+            </div>
+             </div>
+          <div class="card card-stats col-md-12">
+            <div class="form-section">
+                        <div style="font-weight:600; margin-bottom:15px; text-align:right; margin-right:17px"> 4. تنظیمات اسناد </div>
+                <div class="d-flex flex-row align-items-center flex-wrap" style="gap: 12px 20px;">
+                    <div class="d-flex align-items-center" style="gap:8px;">
+                        <label> @TextResources.APP_StringKeys_ActionTypePermitedDocStatus : </label>
+                        <TelerikMultiSelect Data="@DocumentStatuses"
+                                            @bind-Value="Request.ChoosenDocumentPermittedStatuses"
+                                            TextField="Title"
+                                            ValueField="Id"
+                                            Width="220px" />
+                    </div>
+
+                    <div class="d-flex align-items-center" style="gap:8px;">
+                        <label> @TextResources.APP_StringKeys_ActionTypeChangeDocStatus : </label>
+                        <TelerikMultiSelect Data="@DocumentStatuses"
+                                            @bind-Value="Request.ChoosenDocumentChangeStatuses"
+                                            TextField="Title"
+                                            ValueField="Id"
+                                            Width="220px" />
+                    </div>
+                </div>
+            </div>
+                </div>
+         <div class="card card-stats col-md-12">
+            <div class="form-section">
+                        <div style="font-weight:600; margin-bottom:15px; text-align:right; margin-right:17px"> 5. تنظیمات تکمیلی </div>
+                <div class="d-flex flex-row align-items-center flex-wrap" style="gap: 12px 20px;">
+                    <div class="d-flex align-items-center" style="gap:8px;">
+                            <label style="margin-right:35px;">@TextResources.APP_StringKeys_RfidPower : </label>                          
+                                <TelerikNumericTextBox @bind-Value="Request.RfidPower"
+                                                       Class="form-control input-search-span">
+                                </TelerikNumericTextBox>
+                    </div>
+
+                    <div class="d-flex align-items-center" style="gap:8px;">
+                            <label style="margin-right:105px;">@TextResources.APP_StringKeys_ActionControls : </label>
+
+                        <button type="button"
+                                class="btn btn-light"
+                                @onclick="OnActionControlsModalOpen">
+                                @GetActionControlsText()
+                           <MaterialIcon IconName="@MaterialIconsHelper.Checklist_rtl">
+                            </MaterialIcon>
+                        </button>
+                    </div>
+                </div>
+              
+              
+            <div class="d-flex flex-row align-items-center justify-content-end" style="margin-top:12px;">
                 <button type="button"
                         class="btn btn-light"
-                        @onclick="OnActionControlsModalOpen">
-                    @GetActionControlsText()
-                    <MaterialIcon IconName="@MaterialIconsHelper.Checklist_rtl"></MaterialIcon>
-                </button>
-            </div>
-
-            <div style="left:12px; top:92px; position:absolute;">
-                <button type="button"
-                        class="btn btn-light"
+                        style="margin-left:4px;"
                         @onclick="OnOpenModalClick">
-                    <MaterialIcon IconName="@MaterialIconsHelper.Checklist_rtl"></MaterialIcon>
+                    <MaterialIcon IconName="@MaterialIconsHelper.Checklist_rtl">
+                    </MaterialIcon>
                 </button>
+
                 <button type="button"
                         class="btn btn-danger"
+                        style="margin-left:4px;"
                         @onclick="OnRemoveClick">
-                    <MaterialIcon IconName="@MaterialIconsHelper.Delete"></MaterialIcon>
+                    <MaterialIcon IconName="@MaterialIconsHelper.Delete">
+                    </MaterialIcon>
                 </button>
+
                 <button type="button"
                         class="btn btn-warning"
+                        style="margin-left:4px;"
                         @onclick="OnRefreshClick">
-                    <MaterialIcon IconName="@MaterialIconsHelper.Refresh"></MaterialIcon>
+                    <MaterialIcon IconName="@MaterialIconsHelper.Refresh">
+                    </MaterialIcon>
                 </button>
+
                 <button type="submit"
                         class="btn btn-primary">
-                    <MaterialIcon IconName="@MaterialIconsHelper.Save"></MaterialIcon>
+                    <MaterialIcon IconName="@MaterialIconsHelper.Save">
+                    </MaterialIcon>
                 </button>
             </div>
-
-
+            </div>
+                </div>
         </EditForm>
-
+        </div>
     </div>
 </div>
-
 
 <Modal Buttons="ModalButtons.OKClose"
        ModalTitle="@TextResources.APP_StringKeys_Details"
@@ -116,6 +218,11 @@
                                     type="button" class="btn btn-success tr-buttom">
                                 @TextResources.APP_StringKeys_Choose
                             </button>
+
+                            <button @onclick="async () => await OnSelectType(actiontype, true)"
+                                    type="button" class="btn btn-primary tr-buttom">
+                                کپی
+                            </button>
                         </td>
                     </RowTemplate>
                     <GridColumns>
@@ -125,7 +232,6 @@
                                     Title="@TextResources.APP_StringKeys_ActionType"></GridColumn>
                         <GridColumn></GridColumn>
                     </GridColumns>
-
                 </TelerikGrid>
             }
         </div>
@@ -186,3 +292,6 @@
         </div>
     </ModalBodyContentHtml>
 </Modal>
+
+
+

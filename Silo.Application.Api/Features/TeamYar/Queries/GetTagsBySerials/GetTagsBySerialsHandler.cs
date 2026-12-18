@@ -4,7 +4,7 @@ namespace Silo.Application.Api.Features;
 
 /// <summary>
 /// Returns the status of serials.
-/// Status rules: Revoked = print record is soft deleted (tag is gone), Used = Tag.Deactivate,
+/// Status rules: Revoked = print record is soft deleted (tag is gone), Used = Tag.Deactivate (the tag was deactivated; a consumption does not deactivate a tag),
 /// Exited = no warehouse and an exit movement exists, Freezed = Tag.Freeze or a rejected QC (Tag.Lock), otherwise Active.
 /// The date range filters tags by their registration date, and revoked serials by their revoke date.
 /// </summary>

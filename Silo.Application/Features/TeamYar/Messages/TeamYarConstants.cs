@@ -20,6 +20,12 @@ public static class TeamYarConstants
     /// <summary>Maximum rows (data or serials) of one message.</summary>
     public const int MaxRowsPerMessage = 500;
 
+    /// <summary>
+    /// The start of the description of the movement action that a TeamYar consumption registers
+    /// (the cancel of a consumption request looks for it to know that TeamYar already approved).
+    /// </summary>
+    public const string ConsumptionMovementDescription = "TeamYar consumption";
+
     /// <summary>Maximum messages sent in one STeamYar run.</summary>
     public const int SendBatchSize = 100;
 }

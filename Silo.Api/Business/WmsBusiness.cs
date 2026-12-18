@@ -29678,8 +29678,8 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
 
     /// <summary>
     /// ConsumptionCancel: the operator scanned by mistake, so the pending request is voided before TeamYar approves it.
-    /// Returns true when the cancel is saved (or was saved before). It returns false when the request is unknown or when its
-    /// serials are already consumed, which means TeamYar approved it.
+    /// Returns true when the cancel is saved (or was saved before). It returns false when the request is unknown or when one of
+    /// its serials was already consumed after the request (a TeamYar consumption movement exists), which means TeamYar approved it.
     /// </summary>
     public bool SCancelTeamYarConsumptionRequest(string requestCommandUniqueId, string username, string deviceCode)
     {
@@ -29708,7 +29708,12 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
 
             var serials = TeamYarMessageSerializer.GetSerials(request.Data);
 
-            if (apiContext.Tags.AsNoTracking().Any(t => serials.Contains(t.ProductSerial) && t.Deactivate == true))
+            var requestTime = request.DateTime;
+
+            if (apiContext.TagsMovements.AsNoTracking()
+                          .Any(m => serials.Contains(m.ProductSerial)
+                                    && m.MovementAction.MovementActionDesc.StartsWith(TeamYarConstants.ConsumptionMovementDescription)
+                                    && m.MovementAction.MovementActionDateTime >= requestTime))
             {
                 return false;
             }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Silo.Application.Shared.Contracts;
 
@@ -6,11 +7,13 @@ namespace Silo.Application.Api.Features;
 
 /// <summary>
 /// TeamYar's decision about a consumption request (Docs/teamyar-scenario-brief.md, section 4).
-/// Approved: the approved serials become Used, exactly like SerialConsumption.
+/// Approved: the approved serials are consumed exactly like SerialConsumption does (the movement between the warehouses and
+/// the ProductType change). The result is true when every approved serial was consumed.
 /// Rejected: nothing changes in the tags; the decision and its reason stay in the TeamYar request record.
 /// </summary>
 public class ConsumptionDecisionHandler(WmsApiContext context
     , IHttpContextAccessor httpContextAccessor
+    , IConfiguration configuration
     , ILogger<ConsumptionDecisionHandler> logger)
     : IRequestHandler<ConsumptionDecisionCommand, ConsumptionDecisionVm>, ITeamYarSecHandler
 {
@@ -58,20 +61,20 @@ public class ConsumptionDecisionHandler(WmsApiContext context
         }
 
         var userId = TeamYarHelper.CurrentUserId(httpContextAccessor);
+        var when = TeamYarHelper.TryParsePersianDate(request.Date, out var date) ? date.Date + DateTime.Now.TimeOfDay : DateTime.Now;
 
         using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
         try
         {
-            await context.Tags
-                         .Where(t => serials.Contains(t.ProductSerial) && t.Deactivate != true)
-                         .ExecuteUpdateAsync(setters => setters
-                             .SetProperty(t => t.Deactivate, (bool?)true)
-                             .SetProperty(t => t.LastModifierUser, userId), cancellationToken);
+            var outcomes = await TeamYarConsumptionService.ConsumeAsync(context, configuration, serials
+                , TeamYarHelper.Clean(request.DocumentCode), when, userId, cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
 
-            return new() { Result = true };
+            TeamYarConsumptionService.LogFailures(logger, "ConsumptionDecision", outcomes);
+
+            return new() { Result = outcomes.All(o => o.Consumed) };
         }
         catch (Exception ex)
         {

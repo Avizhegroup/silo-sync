@@ -16,6 +16,23 @@
   - The persistent identifier for sales transactions across both platforms is the **Sales Authorization Code (`salesDocumentCode` / `documentCode`)**.
   - Converting a sales authorization to a delivery receipt or sales invoice in TeamYar does not alter this master identifier, ensuring reference stability throughout the dispatch workflow.
 
+- **Product Types, Warehouses & Consumption:**
+  - Silo has three product types (`ProductType`): **1. Raw Material**, **2. Semi-Finished**, **3. Final Product**.
+  - Each product type lives in matching warehouses (Destinations). Two of them are *virtual* waiting warehouses:
+
+    | # | Warehouse | Kind | Product type it must hold |
+    |:-:|-----------|------|---------------------------|
+    | 1 | Raw Material Warehouse | Real | Raw Material |
+    | 2 | Coating Hall Waiting Warehouse | Virtual | Raw Material |
+    | 3 | Coating Hall Warehouse | Real | Semi-Finished |
+    | 4 | Large Cutting Hall Waiting Warehouse | Virtual | Semi-Finished |
+    | 5 | Large Cutting Hall Warehouse | Real | Final Product |
+    | 6 | Product Warehouse | Real | Final Product |
+
+  - **Consumption (مصرف) is not a status and the tag stays alive.** Consuming a batch means Silo (a) **registers the movement** of the tag between the production warehouses (#1 to #5 above), exactly like any other movement, and (b) **changes the `ProductType` of the tag** (table `tbl_Tags`) to the correct product type of the destination warehouse. The batch then continues as the next product type (Raw Material → Semi-Finished → Final Product).
+  - The consumption steps (from-warehouse, to-warehouse, resulting product type) are configured in Silo (`TeamYar:Consumption:Routes`), because the schema does not say which product type a warehouse holds.
+  - **Precondition:** a tag can be consumed only after its registration was announced to TeamYar, i.e. the `TagRegistered` message was accepted by TeamYar (HTTP 200/409). Until then consumption is refused (`consumptionResult = false`).
+
 - **Physical Movements vs. ERP Edits:**
   - Scans recorded by Silo (RFID gates/handhelds) reflect physical reality and cannot be overwritten or deleted by subsequent ERP edits.
   - If a document is edited after physical inventory movement, a Return-to-Warehouse document must first be issued in TeamYar and transmitted via `DocumentForGeneral` to reverse the physical movement in Silo before creating a new document.
@@ -29,10 +46,10 @@ Silo exposes 10 RESTful HTTP POST endpoints under `{BaseUrl}/RfidCore/v3/TeamYar
 1. **`SaveTag`**: Receives batch definitions, initial quantities (primary/secondary), warehouse codes, and print layout parameters when a draft receiving voucher is issued in TeamYar.
 2. **`UpdateTagCount`**: Updates primary (`originalCount`) and secondary (`subCount`) quantities or unit descriptions without re-issuing batch identifiers.
 3. **`VerifyLocate`**: Receives final verification from TeamYar once the warehouse keeper confirms physical inventory relocations.
-4. **`SerialConsumption`**: Receives direct batch consumption notifications initiated in TeamYar, updating batch status to "Used".
+4. **`SerialConsumption`**: Receives direct batch consumption notifications initiated in TeamYar. For each serial Silo registers the movement between the production warehouses and changes the tag's `ProductType` (see section 1). The answer reports a `consumptionResult` (`true`/`false`) per serial; a serial is not consumed when its registration was not announced to TeamYar yet or when no consumption step starts at its current warehouse.
 5. **`DocumentForSales`**: Receives Sales Authorization documents (supports `opType`: 1=Save, 2=Update, 3=Revoke) including header parameters and line item arrays.
 6. **`RevokeTags`**: Processes batch revocation requests accompanied by document codes and reason descriptions.
-7. **`GetTagsBySerials`**: Returns batch status (1=Active, 2=Freezed, 3=Used, 4=Revoked, 5=Exited), EPC codes, current warehouse code, and specific warehouse location.
+7. **`GetTagsBySerials`**: Returns batch status (1=Active, 2=Freezed [also a batch rejected by QC], 3=Used [the tag was deactivated; a consumption does not set it], 4=Revoked, 5=Exited), EPC codes, current warehouse code, and specific warehouse location. After a consumption the batch is still Active, and the warehouse code is the destination warehouse.
 8. **`DocumentForGeneral`**: Receives general warehouse transaction documents (Purchase Receipts [Type 1], Transfer Receipts [Type 36], Center Consumption [Type 4], and Return-to-Warehouse).
 9. **`GetRequestResponse`**: Queries the stored execution result of a previous request using its `commandUniqueId`.
 10. **`SetPrintFormat`**: Assigns specific print layout template codes (`printFormatCode`) to target batches for label generation.
@@ -54,10 +71,10 @@ Silo transmits 4 event-driven push messages to TeamYar endpoint `POST /public/bo
 
 To manage tag-scanned material consumption on the production floor:
 
-1. **`ConsumptionRequest` (Silo → TeamYar):** Initiated when an operator scans an RFID tag. Silo transmits `commandUniqueId`, `eventTime`, `serials`, `location`, `requestedBy`, `consumptionUnit`, and `requestingUnit`.
+1. **`ConsumptionRequest` (Silo → TeamYar):** Initiated when an operator scans an RFID tag whose registration was announced to TeamYar. Silo transmits `commandUniqueId`, `eventTime`, `serials`, `location`, `requestedBy`, `consumptionUnit`, and `requestingUnit`.
 2. **Draft Creation:** TeamYar generates a draft consumption voucher for warehouse keeper review.
-3. **`ConsumptionDecision` (TeamYar → Silo):** TeamYar posts back the decision (`status`: `approved` or `rejected`), `documentCode`, `date`, approved `serials`, and `reason`.
-4. **`ConsumptionCancel` (Silo → TeamYar):** If an operator mistakenly scans an item in Silo, Silo sends `ConsumptionCancel` with the original `commandUniqueId` to void the pending request before TeamYar approval.
+3. **`ConsumptionDecision` (TeamYar → Silo):** TeamYar posts back the decision (`status`: `approved` or `rejected`), `documentCode`, `date`, approved `serials`, and `reason`. When approved, Silo consumes the approved serials exactly like `SerialConsumption` does (movement between the warehouses + `ProductType` change); when rejected nothing changes in the tags.
+4. **`ConsumptionCancel` (Silo → TeamYar):** If an operator mistakenly scans an item in Silo, Silo sends `ConsumptionCancel` with the original `commandUniqueId` to void the pending request before TeamYar approval. After the approval the consumption movement already exists, so the request can no longer be cancelled.
 
 ---
 
@@ -68,7 +85,7 @@ To manage tag-scanned material consumption on the production floor:
 2. TeamYar calls `SaveTag` to transmit batch details and printing parameters to Silo.
 3. Operator attaches RFID tag → Silo pushes `TagRegistered` (EPC and batch serial) to TeamYar.
 4. Quality Control inspection conducted on handheld → Silo pushes `QcResult`.
-   - If Pass (`result=1`): Batch becomes available for transfer/consumption.
+   - If Pass (`result=1`): Batch becomes available for transfer/consumption (consumption is possible once `TagRegistered` was announced).
    - If Fail (`result=2`): Batch is frozen in Silo and movement is blocked.
 5. TeamYar finalizes inventory receipt upon receiving `TagRegistered` and a passing `QcResult`.
 
@@ -79,8 +96,8 @@ To manage tag-scanned material consumption on the production floor:
 4. Upon approval, TeamYar calls `VerifyLocate` with `operationCode` to finalize batch status in Silo.
 
 ### Scenario C: Production Material Consumption
-- **Tag Scan (Silo-Initiated):** Scan tag → Silo sends `ConsumptionRequest` → TeamYar creates draft → Keeper approves/rejects → TeamYar calls `ConsumptionDecision` (or Silo cancels via `ConsumptionCancel`).
-- **Manual Slip (TeamYar-Initiated):** Voucher entered in TeamYar → TeamYar calls `SerialConsumption` in Silo to mark batches as "Used".
+- **Tag Scan (Silo-Initiated):** Scan tag → Silo sends `ConsumptionRequest` → TeamYar creates draft → Keeper approves/rejects → TeamYar calls `ConsumptionDecision` (or Silo cancels via `ConsumptionCancel`). On approval Silo registers the movement of the tag to the next warehouse and changes its `ProductType` (e.g. Raw Material → Semi-Finished when it enters the Coating Hall Warehouse).
+- **Manual Slip (TeamYar-Initiated):** Voucher entered in TeamYar → TeamYar calls `SerialConsumption` in Silo → for each serial Silo registers the movement between the warehouses and changes the tag's `ProductType`, then answers with the per-serial `consumptionResult`. Afterwards `GetTagsBySerials` shows the destination warehouse code and the batch is still Active.
 
 ### Scenario D: Sales Dispatch & Exit Gate Clearance
 1. Sales Authorization created in TeamYar → Sent to Silo via `DocumentForSales`.

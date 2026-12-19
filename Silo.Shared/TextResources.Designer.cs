@@ -7734,7 +7734,7 @@ namespace Silo.Shared
         public static string APP_StringKeys_Product_Add_Properties
         {
             get
-            {
+       {
                 return ResourceManager.GetString("APP_StringKeys_Product_Add_Properties");
             }
         }

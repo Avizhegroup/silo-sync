@@ -4176,8 +4176,8 @@ WHERE           (MovementActionTp = 6) AND (MovementActionData NOT LIKE N'%بر�
                          AS ProductPackVolume, COALESCE (tbl_Products.ProductCountInPack, 0) AS ProductCountInPack, COALESCE (tbl_Products.ProductValue, 0) AS ProductValue, COALESCE (tbl_ProductPropertyC.fld_ProductPropertyCTitle, N'') AS ProductSize, 
                          COALESCE (tbl_Products.ProductUnit, N'') AS ProductUnit, tbl_Tags.fld_ProductPropertyAId, tbl_Tags.fld_ProductPropertyBId, COALESCE (tbl_Zones.ZoneTitle, N'') AS TagZone, COALESCE (tbl_Destination.DestinationTitle, N'') 
                          AS Warehouse, N'0*0' AS PlacementZoneId, 
-                         CASE WHEN tbl_Tags.TagStatus = 0 THEN N'انبارهای تولید' WHEN tbl_Tags.TagStatus = 1 THEN N'انبارهای محصول' WHEN tbl_Tags.TagStatus = 2 THEN N'انبارهای بارگیری' WHEN tbl_Tags.TagStatus = 3 THEN N'خروج از کارخانه' ELSE
-                         N'-' END AS TagStatusTitle, COALESCE((SELECT tbl_User.[Name] FROM tbl_User 
+                         COALESCE(tbl_DestinationType.fld_DestinationTypeName, N'-') AS TagStatusTitle,
+                         COALESCE((SELECT tbl_User.[Name] FROM tbl_User 
                          WHERE (TRY_CONVERT(uniqueidentifier, tbl_Tags.TagRegisterUser) IS NOT NULL AND tbl_User.Id = tbl_Tags.TagRegisterUser) OR
                         (tbl_User.Username = tbl_Tags.TagRegisterUser) ), N'') AS Username, CAST(DATEDIFF(day, tbl_Tags.TagRegisterDateTime, GETDATE()) AS NVARCHAR(10)) + N' روز' AS ProductAge, 
                          COALESCE (tbl_Products.ProductGalleryId, 0) AS ProductGalleryId, COALESCE (tbl_Tags.DeviceIp, N'') AS OldProductSerial, COALESCE (CAST(tbl_Tags.ContractStatus AS nvarchar(100)), N'') AS DocumentCode, 
@@ -4202,6 +4202,7 @@ FROM            tbl_ProductStatus INNER JOIN
                          tbl_ProductPropertyA ON tbl_Tags.fld_ProductPropertyAId = tbl_ProductPropertyA.fld_ProductPropertyAId LEFT OUTER JOIN
                          tbl_ProductPropertyB ON tbl_Tags.fld_ProductPropertyBId = tbl_ProductPropertyB.fld_ProductPropertyBId LEFT OUTER JOIN
                          tbl_Destination ON tbl_Destination.DestinationCode = tbl_Tags.TagInDestinationId
+                         LEFT OUTER JOIN tbl_DestinationType  ON tbl_DestinationType.fld_DestinationTypeCode = CAST(tbl_Tags.TagStatus AS NVARCHAR(50))
    WHERE        (tbl_Tags.TagEpc = N'{serial}') OR
                                                  (tbl_Tags.ProductSerial = N'{serial}') OR (tbl_Tags.DeviceIp = N'{serial}')";
 
@@ -22669,6 +22670,16 @@ FROM            tbl_Tags LEFT OUTER JOIN
             return -1;
         }
 
+        if (warehouse.Id == 0)
+        {
+            var duplicateCount = CheckFieldUniqueness("tbl_Destination","DestinationCode", warehouse.DestinationCode, "");
+
+            if (duplicateCount > 0)
+            {
+                return -2;
+            }
+        }
+
         Warehouse data = new()
         {
             Code = warehouse.DestinationCode,
@@ -22681,9 +22692,7 @@ FROM            tbl_Tags LEFT OUTER JOIN
             Permissions = warehouse.Epc
         };
 
-        var shouldInsert = CheckFieldUniqueness("tbl_Destination","DestinationCode",warehouse.DestinationCode, "");
-
-        if (shouldInsert == 0)
+        if (warehouse.Id == 0)
         {
             apiContext.Warehouses.Add(data);
         }

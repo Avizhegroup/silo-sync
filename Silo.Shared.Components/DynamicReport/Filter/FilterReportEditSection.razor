@@ -11,7 +11,7 @@
         {
             <TelerikTextBox @bind-Value="filter.Value"
                             Class="@InputClass"
-                            Enabled="IsEditable"
+                            Enabled="@(IsEditable && filter.IsEditable)"
                             Width="200px"
                             OnChange="async (e) => await OnChange(e, filter)">
             </TelerikTextBox>
@@ -26,7 +26,7 @@
                                  Class="@InputClass"
                                  Width="200px"
                                  Filterable="true"
-                                 Enabled="IsEditable"
+                                 Enabled="@(IsEditable && filter.IsEditable)"
                                  FilterOperator="StringFilterOperator.Contains">
             </TelerikDropDownList>
         }
@@ -34,15 +34,15 @@
         {
             <DatePicker InputClass="@InputClass"
                         @bind-Value="filter.Value"
-                        IsEnabled="IsEditable"
+                        IsEnabled="@(IsEditable && filter.IsEditable)"
                         OnChange="(e) => OnChange(new (){Value = e}, filter)"></DatePicker>
         }
         else if (filter.Component == FilterComponent.Modal)
         {
             <button type="button"
                     class="btn-dt-1 btn-success tr-buttom btn"
-                    disabled=@(!IsEditable)
-            @onclick="async()=> await OnModalOpenClick(filter)">
+                    disabled="@(!IsEditable || !filter.IsEditable)"
+                    @onclick="async () => await OnModalOpenClick(filter)">
                 @if (filter.Items.Any(p => p.IsChoosen))
                 {
                     @(filter.Items.Where(p => p.IsChoosen).Select(p => p.Label).Aggregate((p, q) => p + ", " + q))
@@ -87,12 +87,12 @@
         {
             <TelerikTextBox @bind-Value="filter.Value"
                             Class="form-control input-search-span-lg pointer"
-                            Enabled="IsEditable"
+                            Enabled="@(IsEditable && filter.IsEditable)"
                             OnChange="async (e) => await OnChange(e, filter)">
             </TelerikTextBox>
             <button type="button"
                     class="btn btn-light"
-                    disabled=@(!IsEditable)
+                    disabled="@(!IsEditable || !filter.IsEditable)"
                     @onclick="async ()=> await ProductCodeModal.Show()">
                 <MaterialIcon IconName="@MaterialIconsHelper.Checklist_rtl"></MaterialIcon>
             </button>
@@ -108,11 +108,11 @@
             string warehouseCode = warehouseFilter is not null ? warehouseFilter.Value : "";
             <TelerikTextBox @bind-Value="filter.Value"
                     Class="form-control input-search-span-lg pointer"
-                    Enabled="IsEditable">
+                            Enabled="@(IsEditable && filter.IsEditable)">
             </TelerikTextBox>
             <button type="button"
                     class="btn btn-light"
-                    disabled=@(!IsEditable)
+                    disabled="@(!IsEditable || !filter.IsEditable)"
             @onclick="async ()=> await LocationCodeModal.Show()">
                 <MaterialIcon IconName="@MaterialIconsHelper.Checklist_rtl"></MaterialIcon>
             </button>
@@ -138,15 +138,17 @@
         {
             <label style="margin-right:10px">@TextResources.APP_StringKeys_Like:</label>
             <TelerikCheckBox @bind-Value="filter.IsLike" OnChange="async(e)=> await OnLikeCheckboxChange(filter)"
-                     Enabled="IsEditable">
+                             Enabled="@(IsEditable && filter.IsEditable)">
             </TelerikCheckBox>
         }
-        <button type="button"
-                class="btn-dt-1 btn-danger tr-buttom btn"
-                disabled=@(!IsEditable)
-                style="margin-right:5px"
-            @onclick="async()=> await OnFilterRemoveClick(filter)">
-            <MaterialIcon IconName="@MaterialIconsHelper.Delete"></MaterialIcon>
-        </button>
+        @if (IsEditable && filter.IsEditable)
+        {
+            <button type="button"
+                    class="btn-dt-1 btn-danger tr-buttom btn"
+                    style="margin-right:5px"
+                    @onclick="async () => await OnFilterRemoveClick(filter)">
+                <MaterialIcon IconName="@MaterialIconsHelper.Delete"></MaterialIcon>
+            </button>
+        }
     }
 </div>

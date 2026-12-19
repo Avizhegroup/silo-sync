@@ -50,6 +50,7 @@ public partial class ExitActions
     public List<string> DynamicFieldForActionTypeDataColumns = new();
 
     [Parameter] public int TabMode { get; set; } = 0;
+    [Parameter] public int? ActionTypeCode { get; set; }
 
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public ILogger<ExitActions> Logger { get; set; }
@@ -107,6 +108,45 @@ public partial class ExitActions
         Shifts = await FormalCache.GetShifts();
 
         InitFilters();
+
+        if (ActionTypeCode.HasValue)
+        {
+            var actionType = ActionTypes.FirstOrDefault(p => p.Code == ActionTypeCode.Value);
+
+            if (actionType == null)
+            {
+                Notification.Show("نوع عملیات موردنظر پیدا نشد.", "error");
+
+                IsLoading = false;
+
+                return;
+            }
+
+            var actionTypeFilter = Filters.First(p => p.FieldName == "ActionType");
+
+            actionTypeFilter.Value = ActionTypeCode.Value.ToString();
+
+            actionTypeFilter.Values = new()
+            {
+                 ActionTypeCode.Value.ToString()
+            };
+
+            actionTypeFilter.IsEditable = false;
+
+            CurrentActionType = ActionTypeCode.Value;
+
+            await OnActionTypeChange(actionTypeFilter);
+
+            ApplyFilters.RemoveAll(p => p.FieldName == "ActionType");
+
+            ApplyFilters.Add(actionTypeFilter);
+
+            IsLoading = false;
+
+            await OnSearchClick();
+
+            return;
+        }
 
         IsLoading = false;
     }
@@ -245,9 +285,34 @@ public partial class ExitActions
 
         ApplyFilters = new();
 
-        CurrentActionType = 0;
+        if (ActionTypeCode.HasValue)
+        {
+            var actionTypeFilter = Filters.FirstOrDefault(
+                p => p.FieldName == "ActionType");
 
-        SearchWarehouses = Warehouses;
+            if (actionTypeFilter != null)
+            {
+                actionTypeFilter.Value = ActionTypeCode.Value.ToString();
+
+                actionTypeFilter.Values = new()
+            {
+                ActionTypeCode.Value.ToString()
+            };
+
+                actionTypeFilter.IsEditable = false;
+
+                ApplyFilters.Add(actionTypeFilter);
+            }
+
+            CurrentActionType = ActionTypeCode.Value;
+
+            SetWarehousesByActionType(CurrentActionType);
+        }
+        else
+        {
+            CurrentActionType = 0;
+            SearchWarehouses = Warehouses;
+        }
     }
 
     public async Task OnActionInfoClick(GetAllExitActionVm action)
@@ -696,6 +761,11 @@ public partial class ExitActions
     #region Filters
     public async void OnAddNewFilterClick(List<ReportFilter> filters)
     {
+        if (ActionTypeCode.HasValue)
+        {
+            filters.RemoveAll(p => p.FieldName == "ActionType");
+        }
+
         if (filters.Where(p => p.FieldName.Equals("ActionType")).Count() > 1)
         {
             await FiltersModal.Close(new());
@@ -723,6 +793,11 @@ public partial class ExitActions
         Filters = new();
 
         InitFilters();
+
+        if (ActionTypeCode.HasValue)
+        {
+            Filters.RemoveAll(p => p.FieldName == "ActionType");
+        }
 
         await SetDynamicFiltersByActionType(new() { 0, CurrentActionType });
 

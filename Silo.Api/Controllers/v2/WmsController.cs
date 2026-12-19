@@ -1449,6 +1449,91 @@ public class WmsController : SiloBaseControllerVersion2
     }
 
     [HttpPost("[action]")]
+    [Consumes("multipart/form-data")]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    public async Task<IActionResult> InputExcelFileSelect(
+    [FromForm] IFormFile file,
+    [FromHeader] string sourceWarehouseCode,
+    [FromHeader] string userToken)
+    {
+        List<string> serials = new();
+
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+
+        if (extension == ".xlsx")
+        {
+            using var fileStream = file.OpenReadStream();
+
+            DataTable data = DataTableTools.ReadExcelDataOutDataTable(fileStream);
+
+            if (data.Columns.Count != 1)
+            {
+                return Ok(new ApiResponse()
+                {
+                    Successful = false,
+                    Value = new List<string> { "فایل اکسل باید فقط یک ستون داشته باشد." }
+                });
+            }
+
+            serials = data.Rows
+                .Cast<DataRow>()
+                .Select(row => row[0]?.ToString()?.Trim())
+                .Where(serial => !string.IsNullOrWhiteSpace(serial))
+                .ToList();
+        }
+        else if (extension == ".txt")
+        {
+            using var reader = new StreamReader(file.OpenReadStream());
+
+            var lines = new List<string>();
+
+            while (await reader.ReadLineAsync() is string line)
+            {
+                lines.Add(line);
+            }
+
+            serials = lines
+                .Select(line => line.Trim())
+                .Where(line => !string.IsNullOrWhiteSpace(line))
+                .ToList();
+        }
+        else
+        {
+            return Ok(new ApiResponse()
+            {
+                Successful = false,
+                Value = new List<string> { "فرمت فایل معتبر نیست." }
+            });
+        }
+
+        if (!serials.Any())
+        {
+            return Ok(new ApiResponse()
+            {
+                Successful = false,
+                Value = new List<string> { "هیچ سریالی در فایل وجود ندارد." }
+            });
+        }
+
+        var result = ((WmsBusiness)business).SGetAllNotFoundSerials(serials);
+
+        if (result.Any())
+        {
+            return Ok(new ApiResponse()
+            {
+                Successful = false,
+                Value = result
+            });
+        }
+
+        return Ok(new ApiResponse()
+        {
+            Successful = true,
+            Value = serials
+        });
+    }
+
+    [HttpPost("[action]")]
     public async Task<IActionResult> TruckCross(ApiRequest request)
     => Ok(ProccessRequestObjectListByBusiness(request, truckCrossBusiness));
 

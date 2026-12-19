@@ -292,6 +292,33 @@ public partial class Place
 
         IsLoading = false;
     }
+
+    public async Task OnUploadSelectExcelComplete(string path)
+    {
+        IsLoading = true;
+
+        var result = await Api.PostFileAsync<List<string>>(
+            "InputExcelFileSelect",
+            path,
+            new("sourceWarehouseCode", DirectPlaceDto.SourceWarehouseCode),
+            new("userToken", UserId));
+
+        if (result.Successful && result.Value.Any())
+        {
+            await AddNewSerials(result.Value, -1);
+        }
+        else
+        {
+            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
+
+            Errors.ErrorTitle = "";
+            Errors.Serials = result.Value?.ToList() ?? new();
+
+            await ErrorModal.Open(new());
+        }
+
+        IsLoading = false;
+    }
     #endregion
 
     #region Gate And HandHeld
@@ -1411,7 +1438,7 @@ public partial class Place
         else if (Mode == 2)
         {
             PageTitle = TextResources.APP_StringKeys_View_Position_Place;
-            InnerPermissions.AdditionalData.Add("Select", "Modal,Serial");
+            InnerPermissions.AdditionalData.Add("Select", "Modal,Serial,Excel");
         }
         else
         {

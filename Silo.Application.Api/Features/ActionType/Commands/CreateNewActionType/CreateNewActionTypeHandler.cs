@@ -1,7 +1,9 @@
 ﻿using System.Linq;
 using Newtonsoft.Json;
+using Silo.Domains.Entities.Api;
 
 namespace Silo.Application.Api.Features;
+
 public class CreateNewActionTypeHandler(WmsApiContext context, IMapper mapper)
     : IRequestHandler<CreateNewActionTypeCommand, CreateNewActionTypeVm>
 {
@@ -13,8 +15,8 @@ public class CreateNewActionTypeHandler(WmsApiContext context, IMapper mapper)
 
         Dictionary<string?, bool>? activeControlsDict = activeControls.ToDictionary
         (
-        control => control.Code,
-        control => request.ChoosenActionControls.Contains(control.Code)
+            control => control.Code,
+            control => request.ChoosenActionControls.Contains(control.Code)
         );
 
         actionType.ActiveControls = JsonConvert.SerializeObject(activeControlsDict);
@@ -37,11 +39,10 @@ public class CreateNewActionTypeHandler(WmsApiContext context, IMapper mapper)
 
         if (request.Id.HasNoValue())
         {
-            actionType.Code = request.Code ?? (await context.ActionTypes.MaxAsync(p => p.Code, cancellationToken) ?? 0) + 1;
+            actionType.Code = request.Code ?? ((await context.ActionTypes.MaxAsync( p => (int?)p.Code, cancellationToken) ?? 0) + 1);
 
             await context.ActionTypes.AddAsync(actionType, cancellationToken);
         }
-
         else
         {
             context.ActionTypes.Update(actionType);
@@ -53,7 +54,6 @@ public class CreateNewActionTypeHandler(WmsApiContext context, IMapper mapper)
         {
             Result = actionType.Id,
             Code = actionType.Code
-
         };
     }
 }

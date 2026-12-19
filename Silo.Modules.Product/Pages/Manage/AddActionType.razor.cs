@@ -35,6 +35,14 @@ public partial class AddActionType
     new() { Value = ActionTypeKindEnum.Register, Title = "رجیستر" }
     };
 
+    public Modal ModalActionTypeMenu { get; set; }
+
+    public List<GetAllMenuLinksVm> ActionTypeParentLinks { get; set; } = new();
+
+    public int SelectedActionMenuParentId { get; set; }
+
+    public int SelectedReportMenuParentId { get; set; }
+
     public async Task OnRefreshClick(MouseEventArgs e)
     {
         Request = new();
@@ -127,9 +135,13 @@ public partial class AddActionType
 
                 await ReloadActionTypes();
 
-                Notification.Show(TextResources.APP_StringKeys_Alert_Success
-                    , "success");
+                Notification.Show(
+                    TextResources.APP_StringKeys_Alert_Success,
+                    "success");
 
+                await LoadActionTypeParentLinks();
+
+                await ModalActionTypeMenu.Open(new());
             }
             else
             {
@@ -142,12 +154,24 @@ public partial class AddActionType
         else
         {
 
-            var response = (await Api.SendAsyncObjectByUri<UpdateActionTypeByIdVm>(HttpMethod.Put
-               , "ActionType/Update"
-               , Request)).Value.Result;
+            var response = (await Api.SendAsyncObjectByUri<UpdateActionTypeByIdVm>(HttpMethod.Put,"ActionType/Update",Request)).Value.Result;
 
-            Notification.Show(TextResources.APP_StringKeys_Alert_Success
-                   , "success");
+            if (response)
+            {
+                Notification.Show(
+                    TextResources.APP_StringKeys_Alert_Success,
+                    "success");
+
+                await LoadActionTypeParentLinks();
+
+                await ModalActionTypeMenu.Open(new());
+            }
+            else
+            {
+                Notification.Show(
+                    TextResources.APP_StringKeys_Alert_Fail,
+                    "error");
+            }
 
         }
 
@@ -349,6 +373,87 @@ public partial class AddActionType
             IsChangeTagLocation = false;
 
             Request.ChangeTagLocation = 0;
+        }
+    }
+
+    private async Task LoadActionTypeParentLinks()
+    {
+        var links = (await Api.PostAsyncByContext<List<GetAllMenuLinksVm>>(
+            "SGetAllMenuLinks",
+            new GetAllMenuLinksVmContext())).Value;
+
+        var allLinks = links ?? new();
+
+        var levelOneLinks = allLinks
+            .Where(x => x.Level == 1)
+            .ToDictionary(x => x.Id, x => x.Title);
+
+        ActionTypeParentLinks = allLinks
+            .Where(x => x.Level == 2)
+            .Select(x =>
+            {
+                x.DisplayTitle = levelOneLinks.TryGetValue(
+                    x.ParentId,
+                    out var parentTitle)
+                        ? $"{parentTitle} >> {x.Title}"
+                        : x.Title;
+
+                return x;
+            })
+            .OrderBy(x => x.ParentId)
+            .ThenBy(x => x.Id)
+            .ToList();
+
+        var actionMenuUrl = $"/location/place/2/0/{Request.Code}";
+
+        var reportMenuUrl = $"/report/exitaction/0/{Request.Code}";
+
+        var actionMenu = allLinks.FirstOrDefault(x =>
+            x.Level == 3 && x.Url == actionMenuUrl);
+
+        var reportMenu = allLinks.FirstOrDefault(x =>
+            x.Level == 3 && x.Url == reportMenuUrl);
+
+        SelectedActionMenuParentId =
+            actionMenu != null &&
+            ActionTypeParentLinks.Any(x => x.Id == actionMenu.ParentId)
+                ? actionMenu.ParentId
+                : 0;
+
+        SelectedReportMenuParentId =
+            reportMenu != null &&
+            ActionTypeParentLinks.Any(x => x.Id == reportMenu.ParentId)
+                ? reportMenu.ParentId
+                : 0;
+    }
+
+    public async Task OnConfirmActionTypeMenu(MouseEventArgs e)
+    {
+        if (SelectedActionMenuParentId == 0 ||
+            SelectedReportMenuParentId == 0)
+        {
+            Notification.Show("لطفاً والد هر دو منو را انتخاب کنید.", "error");
+            return;
+        }
+
+        var result = (await Api.PostAsyncByUri<bool>(
+            "wms/ReportFormat",
+            "SSaveActionTypeMenuLinks",
+            new KeyValuePair<string, object>("actionTypeCode", Request.Code),
+            new KeyValuePair<string, object>("actionTypeTitle", Request.Title),
+            new KeyValuePair<string, object>("actionMenuParentId", SelectedActionMenuParentId),
+            new KeyValuePair<string, object>("reportMenuParentId", SelectedReportMenuParentId)
+        )).Value;
+
+        if (result)
+        {
+            await ModalActionTypeMenu.Close(new());
+
+            Notification.Show("منوهای نوع عملیات با موفقیت ثبت شدند.", "success");
+        }
+        else
+        {
+            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
         }
     }
 

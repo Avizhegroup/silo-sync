@@ -130,7 +130,8 @@ public partial class Collect
 
         Plans = (await Api.PostAsync<List<GateProductDto>>("SGetCollectProductList",
                        new KeyValuePair<string, object>("documentKey", DocumentKeyTypeRequest.Key),
-                       new KeyValuePair<string, object>("documentType", DocumentKeyTypeRequest.Type)
+                       new KeyValuePair<string, object>("documentType", DocumentKeyTypeRequest.Type),
+                         new KeyValuePair<string, object>("WarehouseCode", "1")
                        )).Value;
 
         IsLoading = false;

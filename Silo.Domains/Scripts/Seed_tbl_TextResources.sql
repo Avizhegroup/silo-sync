@@ -3015,3 +3015,43 @@ IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP
 IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_Variety_ProductCode')
     INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_Variety_ProductCode', N'تنوع کدکالا');
 
+
+-- Menu-link management resources (preserve existing translations).
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Title')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Title', N'مدیریت پیوندهای منو');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Web')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Web', N'وب');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Android')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Android', N'اندروید');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Type')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Type', N'نوع برنامه');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_AddRoot')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_AddRoot', N'افزودن ریشه');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_AddChild')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_AddChild', N'افزودن زیرمجموعه');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_DeleteHasChildren')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_DeleteHasChildren', N'حذف پیوند دارای زیرمجموعه امکان‌پذیر نیست');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_DragHint')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_DragHint', N'برای جابه‌جایی، پیوند را پیش، پس یا روی پیوند مقصد رها کنید');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Order')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Order', N'ترتیب');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Shown')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Shown', N'نمایش داده شود');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Hidden')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Hidden', N'پنهان');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Icon')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Icon', N'نام آیکون');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Parent')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Parent', N'پیوند والد');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Root')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Root', N'ریشه');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Level')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Level', N'سطح');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Cancel')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Cancel', N'انصراف');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_InvalidForm')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_InvalidForm', N'عنوان و والد معتبر را وارد کنید');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_Failure')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_Failure', N'عملیات مدیریت پیوند منو ناموفق بود، دوباره تلاش کنید');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_MenuLinks_RefreshFailed')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_MenuLinks_RefreshFailed', N'تغییر ذخیره شد اما بروزرسانی صفحه ناموفق بود، صفحه را بازخوانی کنید');

@@ -8,6 +8,26 @@ public class SiloComponentsContext
     public Action<bool> DarkModeChanged;
     public Func<Task> QuickAccessChanged;
     public event Action NavbarFilterStatusChanged;
+    public event Func<Task>? MenuLinksChanged;
+
+    public async Task NotifyMenuLinksChangedAsync()
+    {
+        if (MenuLinksChanged is not null)
+        {
+            foreach (Func<Task> handler in MenuLinksChanged.GetInvocationList())
+            {
+                await handler();
+            }
+        }
+
+        if (QuickAccessChanged is not null)
+        {
+            foreach (Func<Task> handler in QuickAccessChanged.GetInvocationList())
+            {
+                await handler();
+            }
+        }
+    }
 
     public Action NavbarFilterClicked
     {

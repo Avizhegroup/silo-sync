@@ -55,6 +55,7 @@ public partial class Navbar : IDisposable
         NavigationManager.LocationChanged += PageChanged;
 
         SiloContext.NavbarFilterStatusChanged += StateHasChanged;
+        SiloContext.MenuLinksChanged += OnMenuLinksChangedAsync;
 
         var relativeLocation = '/' + (NavigationManager.Uri.Replace(NavigationManager.BaseUri, ""));
 
@@ -300,7 +301,7 @@ public partial class Navbar : IDisposable
         {
             foreach (var category in menuTitle.Children)
             {
-                foreach (var link in category.Children)
+                foreach (var link in category.Children.Where(p => !string.IsNullOrWhiteSpace(p.Url)))
                 {
                     var formattedLink = link.Url.StartsWith('/') ? link.Url : '/' + link.Url;
 
@@ -313,12 +314,14 @@ public partial class Navbar : IDisposable
                                 Id = menuTitle.Id,
                                 Title = menuTitle.Title,
                                 IconName = menuTitle.IconName,
+                                Order = menuTitle.Order,
                                 Children = new()
                                 {
                                     new()
                                     {
                                         Id = category.Id,
                                         Title = category.Title,
+                                        Order = category.Order,
                                         Children = new()
                                         {
                                             link
@@ -350,7 +353,7 @@ public partial class Navbar : IDisposable
 
         foreach (var title in MenuLinks)
         {
-            var accessTitle = accessLinks.FirstOrDefault(t => t.Title == title.Title);
+            var accessTitle = accessLinks.FirstOrDefault(t => t.Id == title.Id);
 
             if (accessTitle is null)
             {
@@ -359,6 +362,7 @@ public partial class Navbar : IDisposable
                     Id = title.Id,
                     Title = title.Title,
                     IconName = title.IconName,
+                    Order = title.Order,
                     Children = new()
                 };
 
@@ -367,7 +371,7 @@ public partial class Navbar : IDisposable
 
             foreach (var category in title.Children)
             {
-                var titleCategory = accessTitle.Children.FirstOrDefault(c => c.Title == category.Title);
+                var titleCategory = accessTitle.Children.FirstOrDefault(c => c.Id == category.Id);
 
                 if (titleCategory is null)
                 {
@@ -375,13 +379,14 @@ public partial class Navbar : IDisposable
                     {
                         Id = category.Id,
                         Title = category.Title,
+                        Order = category.Order,
                         Children = new()
                     };
 
                     accessTitle.Children.Add(titleCategory);
                 }
 
-                foreach (var link in category.Children)
+                foreach (var link in category.Children.Where(p => !string.IsNullOrWhiteSpace(p.Url)))
                 {
                     if (!link.Url.StartsWith("/"))
                     {
@@ -420,7 +425,7 @@ public partial class Navbar : IDisposable
         {
             foreach (var category in title.Children)
             {
-                foreach (var link in category.Children)
+                foreach (var link in category.Children.Where(p => !string.IsNullOrWhiteSpace(p.Url)))
                 {
                     Pages.Add(new()
                     {
@@ -433,9 +438,33 @@ public partial class Navbar : IDisposable
         }
     }
 
+    private Task OnMenuLinksChangedAsync()
+    {
+        return InvokeAsync(async () =>
+        {
+            var selectedId = SelectedAllTitle.Id;
+            ClaimManager.ClearMenuLinksCache();
+            ClaimManager.ClearQuickAccessCache();
+            MenuLinks = await ClaimManager.GetAllLinks();
+
+            if (!await ClaimManager.IsUserAdmin())
+            {
+                CheckAccess();
+            }
+
+            SelectedAllTitle = MenuLinks.FirstOrDefault(p => p.Id == selectedId) ?? new();
+            Pages.Clear();
+            GetAccessedPages();
+            NavBreadItems.Clear();
+            SetNavBread('/' + NavigationManager.Uri.Replace(NavigationManager.BaseUri, ""));
+            StateHasChanged();
+        });
+    }
+
     public void Dispose()
     {
         NavigationManager.LocationChanged -= PageChanged;
         SiloContext.NavbarFilterStatusChanged -= StateHasChanged;
+        SiloContext.MenuLinksChanged -= OnMenuLinksChangedAsync;
     }
 }

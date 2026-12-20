@@ -14,5 +14,6 @@ public interface IClaimManager
     Task<List<GetUserQuickAccessVm>> GetQuickAccessLinks();
     Task<bool> SaveQuickAccessLink(int menuLinkId);
     Task<bool> RemoveQuickAccessLink(int id);
+    void ClearMenuLinksCache();
     void ClearQuickAccessCache();
 }

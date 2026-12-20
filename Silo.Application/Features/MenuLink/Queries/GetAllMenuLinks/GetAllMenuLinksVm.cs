@@ -11,6 +11,7 @@ public class GetAllMenuLinksVm
     public string IconName { get; set; }
     public bool IsShown { get; set; }
     public bool IsDedicated { get; set; } = false;
+    public int? Order { get; set; }
     public string DisplayTitle { get; set; }
 }
 

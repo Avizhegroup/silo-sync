@@ -8,6 +8,7 @@
     [fld_MenuLinkShown] BIT NULL,
     [fld_MenuLinkIconName] NVARCHAR(256) NULL,
     [fld_MenuLinkIsUserDedicated] BIT NULL DEFAULT 0,
+    [fld_MenuLinkOrder] INT NULL,
 
     CONSTRAINT [PK_tbl_MenuLink]
         PRIMARY KEY ([fld_MenuLinkId])

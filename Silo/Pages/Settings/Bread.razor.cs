@@ -42,7 +42,7 @@ public partial class Bread
 
         foreach (var title in MenuLinks)
         {
-            var accessTitle = accessLinks.FirstOrDefault(t => t.Title == title.Title);
+            var accessTitle = accessLinks.FirstOrDefault(t => t.Id == title.Id);
 
             if (accessTitle is null && title.Children.Any())
             {
@@ -51,6 +51,7 @@ public partial class Bread
                     Id = title.Id,
                     Title = title.Title,
                     IconName = title.IconName,
+                    Order = title.Order,
                     Children = new()
                 };
 
@@ -59,7 +60,7 @@ public partial class Bread
 
             foreach (var category in title.Children)
             {
-                var titleCategory = accessTitle.Children.FirstOrDefault(c => c.Title == category.Title);
+                var titleCategory = accessTitle.Children.FirstOrDefault(c => c.Id == category.Id);
 
                 if (titleCategory is null && category.Children.Any())
                 {
@@ -67,13 +68,14 @@ public partial class Bread
                     {
                         Id = category.Id,
                         Title = category.Title,
+                        Order = category.Order,
                         Children = new()
                     };
 
                     accessTitle.Children.Add(titleCategory);
                 }
 
-                foreach (var link in category.Children)
+                foreach (var link in category.Children.Where(p => !string.IsNullOrWhiteSpace(p.Url)))
                 {
                     if (!link.Url.StartsWith("/"))
                     {

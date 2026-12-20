@@ -2,6 +2,12 @@
 
 
 
+## Menu-link deployment
+
+Before deploying the menu-link management changes, apply `Silo.Domains\Scripts\Update_MenuLinkOrder.sql` to the target database. The script adds the order column when missing and preserves existing order values. Apply `Silo.Domains\Scripts\Seed_tbl_TextResources.sql` to insert missing localized menu-link labels without overwriting existing translations, then refresh the application's text-resource cache or restart it.
+
+The management page is available at `/settings/menulinks`. Register this route manually under the appropriate existing Settings menu in each deployment and grant the normal page access as needed; the application does not assume a numeric Settings parent ID.
+
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.

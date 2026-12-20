@@ -16697,5 +16697,214 @@ namespace Silo.Shared
                 return ResourceManager.GetString("APP_StringKeys_Error_DuplicateActionRequested");
             }
         }
+        /// <summary>
+        ///   Looks up a localized string similar to مدیریت پیوندهای منو.
+        /// </summary>
+        public static string APP_MenuLinks_Title
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Title");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to وب.
+        /// </summary>
+        public static string APP_MenuLinks_Web
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Web");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to اندروید.
+        /// </summary>
+        public static string APP_MenuLinks_Android
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Android");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to نوع برنامه.
+        /// </summary>
+        public static string APP_MenuLinks_Type
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Type");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to افزودن ریشه.
+        /// </summary>
+        public static string APP_MenuLinks_AddRoot
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_AddRoot");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to افزودن زیرمجموعه.
+        /// </summary>
+        public static string APP_MenuLinks_AddChild
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_AddChild");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to حذف پیوند دارای زیرمجموعه امکان‌پذیر نیست.
+        /// </summary>
+        public static string APP_MenuLinks_DeleteHasChildren
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_DeleteHasChildren");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to برای جابه‌جایی، پیوند را پیش، پس یا روی پیوند مقصد رها کنید.
+        /// </summary>
+        public static string APP_MenuLinks_DragHint
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_DragHint");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to ترتیب.
+        /// </summary>
+        public static string APP_MenuLinks_Order
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Order");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to نمایش داده شود.
+        /// </summary>
+        public static string APP_MenuLinks_Shown
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Shown");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to پنهان.
+        /// </summary>
+        public static string APP_MenuLinks_Hidden
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Hidden");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to نام آیکون.
+        /// </summary>
+        public static string APP_MenuLinks_Icon
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Icon");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to پیوند والد.
+        /// </summary>
+        public static string APP_MenuLinks_Parent
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Parent");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to ریشه.
+        /// </summary>
+        public static string APP_MenuLinks_Root
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Root");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to سطح.
+        /// </summary>
+        public static string APP_MenuLinks_Level
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Level");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to انصراف.
+        /// </summary>
+        public static string APP_MenuLinks_Cancel
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Cancel");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to عنوان و والد معتبر را وارد کنید.
+        /// </summary>
+        public static string APP_MenuLinks_InvalidForm
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_InvalidForm");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to عملیات مدیریت پیوند منو ناموفق بود، دوباره تلاش کنید.
+        /// </summary>
+        public static string APP_MenuLinks_Failure
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_Failure");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to تغییر ذخیره شد اما بروزرسانی صفحه ناموفق بود، صفحه را بازخوانی کنید.
+        /// </summary>
+        public static string APP_MenuLinks_RefreshFailed
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_MenuLinks_RefreshFailed");
+            }
+        }
+
     }
 }

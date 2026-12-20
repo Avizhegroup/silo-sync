@@ -21829,7 +21829,10 @@ FROM            tbl_Tags LEFT OUTER JOIN
 
     public List<GetAllMenuLinksVm> SGetAllMenuLinks()
     {
-        var a = apiContext.MenuLinks.Include(p => p.ChildrenLinks).ToList();
+        var a = apiContext.MenuLinks.Include(p => p.ChildrenLinks)
+                                  .OrderBy(p => p.Order ?? 0)
+                                  .ThenBy(p => p.Id)
+                                  .ToList();
 
         var data = mapper.Map<List<GetAllMenuLinksVm>>(a);
 

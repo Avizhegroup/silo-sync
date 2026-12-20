@@ -22,7 +22,7 @@
 
             @* Category cards *@
             <div class="row g-3">
-                @foreach (var category in SelectedAllTitle.Children)
+                @foreach (var category in SelectedAllTitle.Children.OrderBy(p => p.Order ?? 0).ThenBy(p => p.Id))
                 {
                     <div class="col-md-3 col-sm-6">
                         <div class="card category-card shadow-sm border-0 h-100">
@@ -31,14 +31,21 @@
                             </div>
                             <div class="card-body">
                                 <div class="d-flex flex-column gap-1">
-                                    @foreach (var link in category.Children)
+                                    @foreach (var link in category.Children.OrderBy(p => p.Order ?? 0).ThenBy(p => p.Id))
                                     {
-                                        <NavLink class="bread-nav-link"
-                                                 href="@link.Url"
-                                                 Match="NavLinkMatch.All">
-                                            <MaterialIcon IconName="@MaterialIconsHelper.ChevronLeft" />
-                                            @link.Title
-                                        </NavLink>
+                                        @if (!string.IsNullOrWhiteSpace(link.Url))
+                                        {
+                                            <NavLink class="bread-nav-link"
+                                                     href="@link.Url"
+                                                     Match="NavLinkMatch.All">
+                                                <MaterialIcon IconName="@MaterialIconsHelper.ChevronLeft" />
+                                                @link.Title
+                                            </NavLink>
+                                        }
+                                        else
+                                        {
+                                            <span class="bread-nav-link" aria-disabled="true">@link.Title</span>
+                                        }
                                     }
                                 </div>
                             </div>

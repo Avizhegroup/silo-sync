@@ -119,9 +119,9 @@
                 @if (!IsLoading)
                 {
                     <div class="silo-menu-categories">
-                        @foreach (var item in MenuLinks.Where(p => p.Children.Any(p => p.Children.Any())))
+                        @foreach (var item in MenuLinks.Where(p => p.Children.Any(p => p.Children.Any())).OrderBy(p => p.Order ?? 0).ThenBy(p => p.Id))
                         {
-                            <button class="menu-cat-btn @(SelectedAllTitle.Title == item.Title ? "menu-cat-btn--active" : "")"
+                            <button class="menu-cat-btn @(SelectedAllTitle.Id == item.Id ? "menu-cat-btn--active" : "")"
                                     @onclick="async () => await OnCategoryClick(item)">
                                 <MaterialIcon IconName="@item.IconName" />
                                 <span>@item.Title</span>
@@ -132,22 +132,29 @@
                     @if (SelectedAllTitle.Title.HasValue())
                     {
                         <div class="silo-menu-links">
-                            @foreach (var category in SelectedAllTitle.Children.Where(p => p.Children.Any()))
+                            @foreach (var category in SelectedAllTitle.Children.Where(p => p.Children.Any()).OrderBy(p => p.Order ?? 0).ThenBy(p => p.Id))
                             {
                                 <div class="menu-link-group">
                                     <div class="menu-link-group-title">@category.Title</div>
                                     <div class="menu-link-group-items">
-                                        @foreach (var link in category.Children)
+                                        @foreach (var link in category.Children.OrderBy(p => p.Order ?? 0).ThenBy(p => p.Id))
                                         {
-                                            <span @oncontextmenu:preventDefault="true"
-                                                  @oncontextmenu="async (e) => await OnNavLinkRightClick(link, e)">
-                                                <NavLink class="menu-nav-link"
-                                                         href="@link.Url"
-                                                         @onclick="async () => await OnNavLinkClick(link.Url)"
-                                                         Match="NavLinkMatch.All">
-                                                    @link.Title
-                                                </NavLink>
-                                            </span>
+                                            @if (!string.IsNullOrWhiteSpace(link.Url))
+                                            {
+                                                <span @oncontextmenu:preventDefault="true"
+                                                      @oncontextmenu="async (e) => await OnNavLinkRightClick(link, e)">
+                                                    <NavLink class="menu-nav-link"
+                                                             href="@link.Url"
+                                                             @onclick="async () => await OnNavLinkClick(link.Url)"
+                                                             Match="NavLinkMatch.All">
+                                                        @link.Title
+                                                    </NavLink>
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="menu-nav-link" aria-disabled="true">@link.Title</span>
+                                            }
                                         }
                                     </div>
                                 </div>

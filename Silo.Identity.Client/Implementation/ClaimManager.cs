@@ -44,6 +44,10 @@ public partial class ClaimManager(RfidConnectApi Api) : IClaimManager
         roles = null;
 
         isAdmin = null;
+
+        ClearMenuLinksCache();
+
+        ClearQuickAccessCache();
     }
 
     public async Task<bool> IsUserAdmin()
@@ -74,36 +78,35 @@ public partial class ClaimManager(RfidConnectApi Api) : IClaimManager
 
         List<NavbarAllTitle> titles = new();
 
-        foreach (var mainLink in links.Where(p=> p.Level == 1))
+        foreach (var mainLink in links.Where(p => p.Level == 1).OrderBy(p => p.Order ?? 0).ThenBy(p => p.Id))
         {
-            NavbarAllTitle mainTitle = new() 
-            { 
+            NavbarAllTitle mainTitle = new()
+            {
                 Title = mainLink.Title,
                 IconName = mainLink.IconName,
-                Id = mainLink.Id
+                Id = mainLink.Id,
+                Order = mainLink.Order
             };
 
-            foreach (var innerLink in links.Where(p=> p.Level == 2 && p.ParentId == mainLink.Id))
+            foreach (var innerLink in links.Where(p => p.Level == 2 && p.ParentId == mainLink.Id)
+                                          .OrderBy(p => p.Order ?? 0).ThenBy(p => p.Id))
             {
                 NavbarCategory innerTitle = new()
                 {
                     Title = innerLink.Title,
-                    Id = innerLink.Id
+                    Id = innerLink.Id,
+                    Order = innerLink.Order
                 };
 
-                foreach (var hrefLink in links.Where(p => p.Level == 3 && p.IsShown && p.ParentId == innerLink.Id))
+                foreach (var hrefLink in links.Where(p => p.Level == 3 && p.IsShown && p.ParentId == innerLink.Id)
+                                             .OrderBy(p => p.Order ?? 0).ThenBy(p => p.Id))
                 {
-                    NavbarCategory hrefTitle = new()
-                    {
-                        Title = hrefLink.Title,
-                        Id = hrefLink.Id
-                    };
-
                     innerTitle.Children.Add(new NavbarLink()
                     {
                         Id = hrefLink.Id,
                         Title = hrefLink.Title,
-                        Url = hrefLink.Url
+                        Url = hrefLink.Url,
+                        Order = hrefLink.Order
                     });
                 }
 
@@ -169,6 +172,11 @@ public partial class ClaimManager(RfidConnectApi Api) : IClaimManager
         quickAccess = null;
 
         return result;
+    }
+
+    public void ClearMenuLinksCache()
+    {
+        links = null;
     }
 
     public void ClearQuickAccessCache()

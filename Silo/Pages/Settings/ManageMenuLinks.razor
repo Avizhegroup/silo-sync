@@ -1,0 +1,91 @@
+@page "/settings/menulinks"
+@inherits SiloBasePage
+
+<PageTitle>@TextResources.APP_MenuLinks_Title</PageTitle>
+
+<h3>@TextResources.APP_MenuLinks_Title</h3>
+<div class="row">
+    <div class="col-md-6">
+        <section class="card p-3 mb-3">
+            <h4>@TextResources.APP_MenuLinks_Web</h4>
+            <div class="mb-2">
+                <button type="button" class="btn btn-primary" @onclick="() => BeginCreate(false, null)" disabled="@IsLoading">@TextResources.APP_MenuLinks_AddRoot</button>
+                <button type="button" class="btn btn-secondary" @onclick="BeginAddChild" disabled="@(IsLoading || Selected is null || Selected.Level >= 3)">@TextResources.APP_MenuLinks_AddChild</button>
+                <button type="button" class="btn btn-secondary" @onclick="BeginEditSelected" disabled="@(IsLoading || Selected is null || Selected.Level == 10)">@TextResources.APP_StringKeys_Edit</button>
+                <button type="button" class="btn btn-danger" @onclick="DeleteSelectedAsync" disabled="@(IsLoading || Selected is null || Selected.Level == 10 || SelectedHasChildren)">@TextResources.APP_StringKeys_Remove</button>
+            </div>
+            @if (Selected is not null && Selected.Level != 10 && SelectedHasChildren)
+            {
+                <p>@TextResources.APP_MenuLinks_DeleteHasChildren</p>
+            }
+            <p>@TextResources.APP_MenuLinks_DragHint</p>
+            <TelerikTreeView Data="@WebNodes" Draggable="@(!IsEditing && !IsLoading)" OnDrop="OnDropAsync"
+                             SelectionMode="TreeViewSelectionMode.Single" @bind-SelectedItems="SelectedTreeItems"
+                             @bind-ExpandedItems="ExpandedItems" OnItemClick="OnTreeItemClick">
+                <TreeViewBindings>
+                    <TreeViewBinding IdField="@nameof(MenuTreeNode.Id)" ParentIdField="@nameof(MenuTreeNode.ParentId)"
+                                     TextField="@nameof(MenuTreeNode.Text)" HasChildrenField="@nameof(MenuTreeNode.HasChildren)" />
+                </TreeViewBindings>
+            </TelerikTreeView>
+        </section>
+        <section class="card p-3 mb-3">
+            <h4>@TextResources.APP_MenuLinks_Android</h4>
+            <button type="button" class="btn btn-primary mb-2" @onclick="() => BeginCreate(true, null)" disabled="@IsLoading">@TextResources.APP_StringKeys_Add</button>
+            <TelerikGrid Data="@AndroidLinks" Pageable="true" PageSize="10" Sortable="true">
+                <GridColumns>
+                    <GridColumn Field="@nameof(ManageMenuLinkVm.Title)" Title="@TextResources.APP_StringKeys_Title" />
+                    <GridColumn Field="@nameof(ManageMenuLinkVm.Order)" Title="@TextResources.APP_MenuLinks_Order" />
+                    <GridColumn Field="@nameof(ManageMenuLinkVm.IsShown)" Title="@TextResources.APP_MenuLinks_Shown" />
+                    <GridColumn>
+                        <Template Context="row">
+                            @{ var link = (ManageMenuLinkVm)row; }
+                            <button type="button" class="btn btn-secondary" @onclick="() => BeginEditLink(link)" disabled="@IsLoading">@TextResources.APP_StringKeys_Edit</button>
+                            <button type="button" class="btn btn-danger" @onclick="() => DeleteAsync(link)" disabled="@(IsLoading || HasChildren(link.Id))">@TextResources.APP_StringKeys_Remove</button>
+                            @if (HasChildren(link.Id))
+                            {
+                                <span>@TextResources.APP_MenuLinks_DeleteHasChildren</span>
+                            }
+                        </Template>
+                    </GridColumn>
+                </GridColumns>
+            </TelerikGrid>
+        </section>
+    </div>
+    <div class="col-md-6">
+        @if (IsEditing)
+        {
+            <section class="card p-3">
+                <h4>@(EditId.HasValue ? TextResources.APP_StringKeys_Edit : TextResources.APP_StringKeys_Add)</h4>
+                <div class="mb-2">
+                    <label for="menu-type">@TextResources.APP_MenuLinks_Type</label>
+                    <select id="menu-type" class="form-control" @bind="Form.IsAndroid" @bind:after="OnTypeChanged" disabled="@EditId.HasValue">
+                        <option value="false">@TextResources.APP_MenuLinks_Web</option>
+                        <option value="true">@TextResources.APP_MenuLinks_Android</option>
+                    </select>
+                </div>
+                <div class="mb-2"><label for="menu-title">@TextResources.APP_StringKeys_Title</label><input id="menu-title" class="form-control" @bind="Form.Title" /></div>
+                <div class="mb-2"><label for="menu-url">@TextResources.APP_StringKeys_Url</label><input id="menu-url" class="form-control" @bind="Form.Url" /></div>
+                <div class="mb-2"><label for="menu-icon">@TextResources.APP_MenuLinks_Icon</label><input id="menu-icon" class="form-control" @bind="Form.IconName" /></div>
+                <div class="mb-2"><label for="menu-order">@TextResources.APP_MenuLinks_Order</label><input id="menu-order" type="number" class="form-control" @bind="Form.Order" /></div>
+                <div class="mb-2"><label><input type="checkbox" @bind="Form.IsShown" /> @TextResources.APP_MenuLinks_Shown</label></div>
+                @if (!Form.IsAndroid)
+                {
+                    <div class="mb-2">
+                        <label for="menu-parent">@TextResources.APP_MenuLinks_Parent</label>
+                        <select id="menu-parent" class="form-control" @bind="Form.ParentId">
+                            <option value="">@TextResources.APP_MenuLinks_Root</option>
+                            @foreach (var parent in ParentOptions)
+                            {
+                                <option value="@parent.Id">@parent.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">@TextResources.APP_MenuLinks_Level: @FormLevel</div>
+                }
+                <button type="button" class="btn btn-primary" @onclick="SaveAsync" disabled="@IsLoading">@TextResources.APP_StringKeys_Save</button>
+                <button type="button" class="btn btn-secondary" @onclick="CancelEdit" disabled="@IsLoading">@TextResources.APP_MenuLinks_Cancel</button>
+            </section>
+        }
+    </div>
+</div>
+<TelerikLoaderContainer Visible="@IsLoading" LoaderPosition="@LoaderPosition.End" LoaderType="LoaderType.InfiniteSpinner" Text="@TextResources.APP_StringKeys_Loading" />

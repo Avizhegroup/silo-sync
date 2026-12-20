@@ -34,4 +34,7 @@ public class MenuLink
 
     [Column("fld_MenuLinkIsUserDedicated")]
     public bool? IsDedicated { get; set; }
+
+    [Column("fld_MenuLinkOrder")]
+    public int? Order { get; set; } = 0;
 }

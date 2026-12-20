@@ -5,6 +5,7 @@ public class NavbarAllTitle
     public int Id { get; set; }
     public string Title { get; set; }
     public string IconName { get; set; }
+    public int? Order { get; set; }
     public List<NavbarCategory> Children { get; set; } = new();
 }
 
@@ -23,6 +24,7 @@ public class NavbarLink
     public int Id { get; set; }
     public string Title { get; set; }
     public string Url { get; set; }
+    public int? Order { get; set; }
 }
 
 public class NavbarCategory
@@ -41,5 +43,6 @@ public class NavbarCategory
 
     public int Id { get; set; }
     public string Title { get; set; }
+    public int? Order { get; set; }
     public List<NavbarLink> Children { get; set; } = new();
 }

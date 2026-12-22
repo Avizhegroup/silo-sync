@@ -29,7 +29,8 @@ public interface IWmsBusiness
     int SaveProduct(SaveProductCommand product);
     DataTable SCalAggByEpc(List<string> epcs);
     DataTable SCalculateAccontingConflicts(InventoryRequest search);
-    bool SCancelRegisterTag(string TagEpc, string username, string deviceId, string deviceIp, string FormAccessType);
+    bool SCancelRegisterTag(string TagEpc, string username, string deviceId, string deviceIp, string FormAccessType = "1");
+ 
     bool SCastOnline(string driver, string data, string userToken);
     int SChangeDocumentStatus(SaveDocumentStatusCommand command);
     bool SChangeProductStatusBySerial(string ProductTagEPC, int statusCode, int actionId, string destId, string userToken, string productLocationId);
@@ -64,7 +65,7 @@ public interface IWmsBusiness
     bool SDeleteWarehouse(int warehouseId);
     int SDivideDocument(SaveDocumentDivideCommand division);
     bool SDocumentDataFromInputFile(string fileName, string documentType, int docCheckType = 0);
-    bool SEditTag(string productSerial, decimal productCount, string userToken);
+    bool SEditTag(string productSerial, decimal productCount, string userToken, string FormAccessType);
     DataTable SFindTagsProduct(string productSerial, string productCode, string productTechCode, string statusCode, string fromDate, string toDate, string ProductSize, string ProductType, string InspectStatus, string DestinationCode, string DynamicField, string userToken);
     bool SFixInventoryConflicts(SaveFixedConflictsCommand command);
     List<ActionType> SGetActionTypes();
@@ -505,7 +506,7 @@ public interface IWmsBusiness
     DataTable SSMS_TolidMax();
     void STest();
     void STestError();
-    string STransferProductCountToAnotherTag(string FromSerial, string ToEPC, string Count, string DestinationCode, string userToken);
+    string STransferProductCountToAnotherTag(string FromSerial, string ToEPC, string Count, string DestinationCode, string userToken, string FormAccessType);
     bool SUpdateMovementActionTruckCross(int actionId, int newTruckCrossId);
     bool SUpdatePlacementMissions(string productSerial, string productEPC, string wCode, string wDriverUserId, string pStatus);
     bool SUpdateProductCodeForSendToApi(SearchApiSyncSto request, string newCode);

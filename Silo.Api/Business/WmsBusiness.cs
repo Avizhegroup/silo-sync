@@ -15986,7 +15986,7 @@ order by fld_POFromZoneCode desc";
         return _dtCollectResult;
     }
 
-    public string STransferProductCountToAnotherTag(string FromSerial, string ToEPC, string Count, string DestinationCode, string userToken)
+    public string STransferProductCountToAnotherTag(string FromSerial, string ToEPC, string Count, string DestinationCode, string userToken, string FormAccessType)
     {
         var NewProductSerial = "";
         var childrenCommands = new List<KeyValuePair<string, KeyValuePair<string, object>[]>>();
@@ -18345,7 +18345,7 @@ WHERE   (fld_TUTParentSerial =
 
         return dataAccess.SqlDataAdapter(cmd);
     }
-    public bool SEditTag(string productSerial, decimal productCount, string userToken)
+    public bool SEditTag(string productSerial, decimal productCount, string userToken, string FormAccessType)
     {
         var cmd = " Update tbl_Tags SET ProductCount = @Count WHERE ProductSerial = @Serial";
         return dataAccess.CmdSqlExecuteNonQuery(cmd
@@ -26909,9 +26909,11 @@ GROUP BY tbl_Products.ProductType ";
         , string username
         , string deviceId
         , string deviceIp
-        , string FormAccessType)
+        , string FormAccessType = "1"
+        )
     {
-        if (username.HasNoValue())
+
+         if (username.HasNoValue())
         {
             username = httpContext.User.GetUserId();
         }
@@ -26988,6 +26990,8 @@ GROUP BY tbl_Products.ProductType ";
         }
     }
 
+
+ 
     public string SCancelRegisterTagByDestinationAccess(string TagEpc
         , string username
         , string deviceId
@@ -29285,7 +29289,7 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
     public bool STeamYar()
     {
         var secs = apiContext.StructuredExternalConnections.Where(p => p.Status == 1);
-
+        return true;
 
     }
 }

@@ -7,6 +7,9 @@ namespace Silo.Api.Controllers.v2;
 public class ChatSessionsController(ILogger<ChatSessionsController> logger
     , IMediator mediator) : SiloBaseControllerVersion2(logger)
 {
+    /// <summary>The AI API accepts at most 25 MB of attachments per message; the extra room covers the form fields.</summary>
+    private const long MaxFilesRequestBytes = 27L * 1024 * 1024;
+
     [HttpPost("[action]")]
     public async Task<IActionResult> Create( CreateNewChatSessionsCommand command)
         => Ok(new ApiResponse()
@@ -58,6 +61,17 @@ public class ChatSessionsController(ILogger<ChatSessionsController> logger
 
     [HttpPost("[action]")]
     public async Task<IActionResult> SendMessage([FromBody] SendChatMessageCommand command)
+        => Ok(new ApiResponse<SendChatMessageVm>()
+        {
+            Successful = true,
+            Value = await mediator.Send<SendChatMessageVm>(command)
+        });
+
+    [HttpPost("[action]")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxFilesRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxFilesRequestBytes)]
+    public async Task<IActionResult> SendMessageWithFiles([FromForm] SendChatMessageCommand command)
         => Ok(new ApiResponse<SendChatMessageVm>()
         {
             Successful = true,

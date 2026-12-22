@@ -3,7 +3,7 @@ using Newtonsoft.Json;
 using Silo.Application.Shared.Features;
 using Silo.Domains.Entities;
 using Silo.Domains.Entities.Api;
-using Station = Silo.Domains.Entities.Api.Station;
+using Station = Silo.Domains.Entities.Station;
 
 namespace Silo.Api;
 public class WmsProfile : Profile
@@ -34,7 +34,9 @@ public class WmsProfile : Profile
             .ForMember(dest => dest.DestinationCode, opt => opt.MapFrom(src => src.Code))
             .ForMember(dest => dest.DestinationTitle, opt => opt.MapFrom(src => src.Title))
             .ForMember(dest => dest.InventoryType, opt => opt.MapFrom(src => src.InventoryType == "1" ? DestinationInventoryType.Physical : DestinationInventoryType.Virtual))
-            .ForMember(dest => dest.OperationalType, opt => opt.MapFrom(src => (DestinationOperationalType)src.OperationalType))
+            .ForMember(dest => dest.OperationalType, opt => opt.MapFrom(src => Convert.ToInt32(src.OperationalType)))
+            .ForMember(dest => dest.DestinationTypeCode,opt => opt.MapFrom(src => src.OperationalType.HasValue? src.OperationalType.Value.ToString(): null))
+            .ForMember(dest => dest.Epc, opt => opt.MapFrom(src => src.Permissions))
             .ReverseMap();
 
         CreateMap<ZoneDto, Zone>()
@@ -127,9 +129,6 @@ public class WmsProfile : Profile
 
         CreateMap<TransferProductDto, SaveProductCommand>();
 
-        CreateMap<Station, GetAllStationsVm>()
-            .ForMember(dest => dest.StationActionType, opt => opt.MapFrom(src => src.ActionType.ToString()));
-
         CreateMap<Line, Silo.Domains.Android.AndroidLine>();
 
         CreateMap<Shift, Silo.Domains.Android.AndroidShift>();
@@ -177,6 +176,16 @@ public class WmsProfile : Profile
             .ForMember(dest => dest.SoftDeleteUser, opt => opt.MapFrom(src => src.SoftDeleteUser.Name));
         CreateMap<GPSLogs , GetGpsLogDto>()
             .ForMember(dest => dest.UserName, opt => opt.MapFrom(src => src.User.Name));
+
+        CreateMap<Station, GetAllStationsDto>()
+          .ForMember(dest => dest.StationActionType, opt => opt.MapFrom(src => src.ActionType.ToString()));
+
+        CreateMap<GetAllStationsDto, CreateNewStationCommand>().ForMember(dest => dest.Type, opt => opt.MapFrom(src => (StationTypeEnum?)src.Type))
+            .ForMember(dest => dest.StationStatus, opt => opt.MapFrom(src => (StationStatusEnum?)src.StationStatus))
+            .ReverseMap();
+
+        CreateMap<CreateNewStationCommand, Station>();
+
     }
 }
 

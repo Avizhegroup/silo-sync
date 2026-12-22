@@ -1395,6 +1395,11 @@ public partial class RegisterDynamic
                       FormatId = (int)FormatId
                   }))).Value;
 
+        if (Format is null)
+        {
+            return;
+        }
+
         foreach (var detail in Format.DetailsList)
         {
             switch (detail.DetailType)

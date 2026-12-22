@@ -4,6 +4,7 @@
 public class MenuLink
 {
     [Key]
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
     [Column("fld_MenuLinkId")]
     public int Id { get; set; }
 

@@ -6,5 +6,7 @@ public enum AndroidSyncOpTypes
     RegisterOffline,
     RegisterByCount,
     Inventory,
-    EditOffline
+    EditOffline,
+    EditCount,
+    Revoke
 }

@@ -563,7 +563,7 @@ public partial class ExitActions
             CreatePreparedReportCommand command = new ()
             {
                 Title = PageTitle,
-                ReportFileName = format.Path,
+                ReportFileName = Path.GetFileNameWithoutExtension(format.Path),
                 Variables = variables,
                 DataSources = dataSources,
                 Images = images

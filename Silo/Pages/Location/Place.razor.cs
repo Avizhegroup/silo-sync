@@ -851,7 +851,7 @@ public partial class Place
             var command = new CreatePreparedReportCommand
             {
                 Title = PageTitle,
-                ReportFileName = format.Path,
+                ReportFileName = Path.GetFileNameWithoutExtension(format.Path),
                 Variables = variables,
                 DataSources = dataSources,
                 Images = images

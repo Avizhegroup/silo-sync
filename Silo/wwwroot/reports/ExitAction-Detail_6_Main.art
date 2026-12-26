@@ -179,6 +179,18 @@
         "type": "Text",
         "defaultValue": null,
         "description": null
+      },
+      {
+        "name": "نام_تحویل_گیرنده",
+        "type": "Text",
+        "defaultValue": null,
+        "description": null
+      },
+      {
+        "name": "نحوه_ارسال",
+        "type": "Text",
+        "defaultValue": null,
+        "description": null
       }
     ],
     "dataSources": [

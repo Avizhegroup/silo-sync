@@ -825,7 +825,7 @@
             "x": 180,
             "y": -31.08,
             "width": 10.159999999999997,
-            "height": 8,
+            "height": 8.2,
             "repeatOnEveryPage": false,
             "growToHeight": false
           },
@@ -853,7 +853,7 @@
             "x": 145,
             "y": -31.08,
             "width": 35,
-            "height": 8,
+            "height": 8.2,
             "repeatOnEveryPage": false,
             "growToHeight": false
           },
@@ -861,7 +861,7 @@
             "type": "text",
             "text": "{PrintableOrderDto.ProductName}",
             "fontFamily": "Calibri",
-            "fontSize": 8,
+            "fontSize": 6,
             "bold": false,
             "italic": false,
             "color": "#4A4A4A",
@@ -881,7 +881,7 @@
             "x": 74,
             "y": -31.08,
             "width": 71.12,
-            "height": 8,
+            "height": 8.2,
             "repeatOnEveryPage": false,
             "growToHeight": false
           },
@@ -909,7 +909,7 @@
             "x": 46,
             "y": -31.08,
             "width": 12.700000000000003,
-            "height": 8,
+            "height": 8.2,
             "repeatOnEveryPage": false,
             "growToHeight": false
           },
@@ -937,7 +937,7 @@
             "x": 59,
             "y": -31.08,
             "width": 15.239999999999995,
-            "height": 8,
+            "height": 8.2,
             "repeatOnEveryPage": false,
             "growToHeight": false
           },
@@ -965,7 +965,7 @@
             "x": 31,
             "y": -31.08,
             "width": 15.240000000000002,
-            "height": 8,
+            "height": 8.2,
             "repeatOnEveryPage": false,
             "growToHeight": false
           },
@@ -993,7 +993,7 @@
             "x": 0,
             "y": -31.08,
             "width": 31,
-            "height": 8,
+            "height": 8.2,
             "repeatOnEveryPage": false,
             "growToHeight": false
           }

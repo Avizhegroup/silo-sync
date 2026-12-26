@@ -1,7 +1,7 @@
 # RAG Chat — External Integration Guide - SILO
 
 This document is for **external clients** integrating with SiloAI's Retrieval-Augmented
-Generation (RAG) chat feature and its companion AI endpoints (image OCR, image analysis and image generation).
+Generation (RAG) chat feature (text questions, **optionally with file attachments**) and its companion AI endpoints (image OCR, image analysis and image generation).
 It explains how the features work end-to-end and describes every public HTTP endpoint,
 including the input payloads and the responses each one returns.
 
@@ -26,7 +26,7 @@ The feature is made of two cooperating pipelines:
 1. **Upload** — the client sends a file (`.txt` or `.md` by default, configurable) to
    `POST /api/rag/documents`.
 2. **Storage** — the API computes a SHA-256 hash of the file and stores document metadata
-   (`RagDocument` record) with `ProcessingStatus = Pending`.
+   (`RagDocument` record, owned by a workspace) with `ProcessingStatus = Pending`.
 3. **Text extraction** — the raw bytes are converted to plain text (extractor is chosen by
    content type/extension, e.g. Markdown or plain text extractor).
 4. **Chunking** — the extracted text is split into overlapping chunks sized in tokens
@@ -52,10 +52,12 @@ deletes the old chunks/embeddings first and re-runs the same pipeline.
    - Generates an embedding for the user's question.
    - Runs a cosine-similarity vector search (`VECTOR_DISTANCE`) against the stored chunks,
      optionally filtered by `docType` and/or `key`, returning the top `K` most similar chunks
-     (`topK`, default 5, clamped between 1 and 20).
+     (`topK`, default 5, clamped between 1 and 20). Only chunks of the caller's **workspace** are
+     searched (plus the caller related account's own), see section 7.
 3. **Load active instructions.** Any active `RagInstruction` records matching the requested
-   `docType` are appended to the system prompt, letting you customize behavior per document
-   type without code changes.
+   `docType` that apply to the caller (the workspace-wide instructions of its workspace plus the
+   ones limited to its customer, see section 7) are appended to the system prompt, letting you
+   customize behavior per document type without code changes.
 4. **Augment the prompt.** The retrieved chunks (with file name, chunk index and similarity
    score) and the user's question are merged into a single augmented message using a template.
    - When `isMainChat` is `true`, source markers/file names are omitted from the message sent
@@ -72,6 +74,20 @@ deletes the old chunks/embeddings first and re-runs the same pipeline.
    conversation.
 7. **Return the answer.** The response text, conversation id, citations (empty when
    `isMainChat` is `true`), and token usage are returned to the client.
+
+**Optional file attachments.** A message can carry up to 5 files (images, PDFs and plain-text
+files) when it is sent to `POST /api/rag/chat/send-with-files` (section 5.1). Only the message
+text is required; the files are optional. The retrieval, instructions and answer steps above work
+exactly the same way, and the model additionally reads the attached files **for that one turn**:
+
+- Text files (`.txt`, `.md`, `.csv`, `.json`, ...) are decoded and added to the message.
+- Images and PDFs are passed to the model as image/file inputs. This needs a chat model that
+  supports image input / file input (set on the AI Models page); otherwise the call fails with `400`.
+- Attachments are **not stored**. The saved conversation keeps your message text plus the names of the
+  files (`[Attached files: a.pdf, b.png]`), so later turns know files were sent but cannot re-read
+  them. Attach the file again if a later question needs its content.
+- Retrieval searches the knowledge base with the question text only; the attached files are
+  context for the answer, not search input.
 
 If a client passes a `conversationId` that doesn't exist or doesn't belong to the caller, the
 API returns `404 Not Found`.
@@ -95,6 +111,7 @@ Which scheme each endpoint accepts:
 | RAG chat (`/api/rag/chat/*`)                     | yes | yes     |
 | Image generation (`/api/image-generation`)       | yes | yes     |
 | Image analysis (`/api/image-analysis`)           | yes | yes     |
+| Speech-to-text / text-to-speech (`/api/speech/*`)| yes | no      |
 | Image OCR (`/api/image/ocr`)                     | no  | yes     |
 
 ### Document types (`docType`)
@@ -111,11 +128,46 @@ Wherever an endpoint takes `docType`: in **JSON bodies send the number** (e.g. `
 | `ImageGeneration` | 5      | Image generation (`/api/image-generation`) — instructions only, no RAG.|
 | `ImageAnalysis`   | 6      | Image analysis (`/api/image-analysis`) — instructions only, no RAG.    |
 
+### Request price (`price`)
+
+Every request that uses an AI model is billed to the calling customer, and **its response announces the
+price of that request in both Toman and US dollars**, in a `price` object:
+
+```json
+"price": { "toman": 1250.5, "usd": 0.012505, "exchangeRate": 100000 }
+```
+
+| Field          | Type    | Description                                                                                                  |
+|----------------|---------|----------------------------------------------------------------------------------------------------------------|
+| `toman`        | decimal | The amount debited from the customer's credit for this request, in Toman (rounded to 2 decimals like the ledger). |
+| `usd`          | decimal | The same amount in US dollars: `toman ÷ exchangeRate` (6 decimals, so very small requests don't show as 0).      |
+| `exchangeRate` | decimal | The global exchange rate (Toman per 1 USD) used for this request.                                             |
+
+- The price is what was **actually charged**: the model cost computed from the real token / image / audio /
+  character usage, × the global exchange rate, × the customer's multiplier (ضریب).
+- `price` is `null` (or absent) when nothing was billed: calls made with an admin JWT that has no customer are never metered.
+- A request that makes no model call is free: `new-session` returns a `price` of `0` for a customer.
+- Re-sending a request with the same `requestId` (idempotent retry) is charged only once.
+- Endpoints that return a **binary body** (voice chat, speech synthesis) carry the price in response headers instead: `X-Price-Toman`, `X-Price-Usd`, `X-Exchange-Rate`.
+- Not billed, so no price: the document endpoints (`/api/rag/documents*`) and the instruction endpoints (`/api/rag/instructions*`).
+
+| Endpoint                                  | Where the price is                                  |
+|-------------------------------------------|-----------------------------------------------------|
+| `POST /api/rag/chat/new-session`          | `price` (always 0 for a customer)                   |
+| `POST /api/rag/chat/send`                 | `price`                                             |
+| `POST /api/rag/chat/send-with-files`      | `price`                                             |
+| `POST /api/rag/chat/voice`                | headers — speech-to-text + chat + text-to-speech added together |
+| `POST /api/image-generation`              | `price`                                             |
+| `POST /api/image/ocr`                     | `price`                                             |
+| `POST /api/image-analysis`                | `price`                                             |
+| `POST /api/speech/transcribe`             | `price` (admin panel: null)                         |
+| `POST /api/speech/synthesize`             | headers (admin panel: absent)                       |
+
 ### Common error responses
 
 | Status | Meaning                                                                                   |
 |-------:|-------------------------------------------------------------------------------------------|
-| 400    | Invalid input (the body is `{ "message": "..." }` on the image endpoints).                |
+| 400    | Invalid input (the body is `{ "message": "..." }` on the image endpoints and on `send-with-files`). |
 | 401    | Missing/invalid credentials.                                                              |
 | 402    | The customer's credit is exhausted (`{ "message": "..." }`).                              |
 | 422    | Server-side configuration or model problem (image generation), message explains why.      |
@@ -147,6 +199,7 @@ Starts a brand-new RAG conversation without sending a message yet.
 | `conversationId` | guid              | Id to reuse on subsequent `send` calls.       |
 | `citations`      | array             | Empty for a new session.                      |
 | `tokenUsage`     | object \| null    | Not populated for a new session.              |
+| `price`          | object \| null    | `0` Toman / `0` USD for a customer (no model call is made); `null` for admin calls. See *Request price*. |
 
 #### `POST /api/rag/chat/send`
 
@@ -172,6 +225,7 @@ Sends a user message, retrieves relevant knowledge, and returns the AI's grounde
 | `conversationId` | guid                     | Conversation id (new or continued) — store it to continue the chat.          |
 | `citations`      | array of citation object | Sources used (empty when `isMainChat` is `true`). See below.                  |
 | `tokenUsage`     | object \| null           | Token accounting for the model call. See below.                              |
+| `price`          | object \| null           | What this request cost, in Toman and USD (`toman`, `usd`, `exchangeRate`). See *Request price*. |
 
 Citation object (`RagChatCitationDto`):
 
@@ -199,6 +253,66 @@ Token usage object (`ChatTokenUsageDto`):
 - `400 Bad Request` — `message` is missing/blank.
 - `404 Not Found` — `conversationId` does not exist or does not belong to the caller.
 
+> This JSON endpoint is text-only. Any `attachments` field in the JSON body is ignored; to send
+> files use `send-with-files` below.
+
+#### `POST /api/rag/chat/send-with-files`
+
+Same as `send`, but the message can carry **optional file attachments**. The user's text is the only
+required field. Use this endpoint whenever you want to attach files; for text-only chat the plain
+`send` endpoint keeps working unchanged.
+
+**Input** (`multipart/form-data`, max request size 26 MB):
+
+| Field            | Type    | Required | Default       | Description                                                                 |
+|------------------|---------|----------|---------------|-------------------------------------------------------------------------------|
+| `message`        | string  | **yes**  | —             | The user's question / request.                                                |
+| `files`          | file[]  | no       | none          | Attachments. Repeat the `files` field once per file (rules below).            |
+| `conversationId` | guid?   | no       | `null`        | Existing conversation to continue.                                            |
+| `topK`           | int     | no       | `5`           | Same as `send`.                                                               |
+| `isMainChat`     | bool    | no       | `false`       | Same as `send`.                                                               |
+| `docType`        | enum    | no       | `GeneralChat` | Same as `send` (name or number in multipart fields).                          |
+| `key`            | string? | no       | `null`        | Same as `send`.                                                               |
+| `useRag`         | bool    | no       | `true`        | Same as `send` (only read when the call creates the conversation).            |
+
+**Attachment rules** (enforced by the server; the Chat page reads the same limits):
+
+| Rule                     | Value                                                                                 |
+|--------------------------|---------------------------------------------------------------------------------------|
+| Files per message        | at most **5**                                                                         |
+| Size of one file         | at most **10 MB** (and not empty)                                                     |
+| Combined size            | at most **25 MB**                                                                     |
+| Images                   | `.png`, `.jpg`, `.jpeg`, `.webp` — the real format is detected from the bytes         |
+| PDF                      | `.pdf` — must really be a PDF                                                         |
+| Text                     | `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.yaml`, `.yml`, `.log` — must be valid UTF-8 text; a file longer than 100,000 characters is cut and the model is told |
+| Anything else            | rejected (`.docx`, `.xlsx`, `.zip`, `.exe`, ...)                                      |
+
+A file whose content does not match its extension (for example a text file renamed to `.png`) is rejected.
+
+**How the model receives them:** text files are added to your message; images and PDFs are passed as
+image/file inputs and need a chat model that supports them. When the chat model cannot read images
+(or PDFs), the request fails with `400` and a message naming the model. Text files work with every model.
+
+**Output:** the same `RagChatResponse` as `send`, including `price`. The call is priced from the
+provider's real token usage (files and images included) and debited from the customer's credit.
+
+**Error responses:**
+
+- `400 Bad Request` — `message` missing/blank; more than 5 files; a file is empty, too large, of an unsupported type, or its content does not match its type; the combined size is over the limit; or the chat model cannot read the attached image/PDF. Body: `{ "message": "..." }`.
+- `402 Payment Required` — insufficient credit.
+- `404 Not Found` — `conversationId` does not exist.
+
+**Example (curl):**
+
+```bash
+curl -X POST https://<host>/api/rag/chat/send-with-files \
+  -H "X-Api-Key: <key>" \
+  -F "message=Summarize the attached report and compare it with our policy" \
+  -F "files=@report.pdf" \
+  -F "files=@figures.png" \
+  -F "files=@notes.md"
+```
+
 #### `POST /api/rag/chat/voice`
 
 Voice version of `send`: the user speaks, the server answers with both text and speech.
@@ -218,7 +332,8 @@ pricing), and the answer text is converted to speech (text-to-speech).
 | `isMainChat`     | bool      | no       | `false`       | Same as `send`.                                                            |
 | `useRag`         | bool      | no       | `true`        | Same as `send` (instructions-only voice chat when `false`).                |
 | `language`       | string?   | no       | `null`        | Optional language hint for transcription (e.g. `fa`, `en`).                |
-| `voice`          | string?   | no       | `null`        | Optional voice name for the spoken answer (provider-specific).             |
+| `voice`          | string?   | no       | model default | A voice offered by the text-to-speech model (see AI Models page); unknown voice → `400`. |
+| `sttModelId` / `ttsModelId` | guid? | no | assigned | **Admin (no customer) only**; customers sending these get `403`. Must be active models of kind STT / TTS. |
 
 **Output:** the spoken answer as a binary audio file (`Content-Type: audio/mpeg`).
 The text data is returned in response headers:
@@ -228,6 +343,9 @@ The text data is returned in response headers:
 | `X-Transcript`      | Text recognized from the user's audio (URL-encoded).                            |
 | `X-Response-Text`   | The AI-generated answer as text (URL-encoded).                                  |
 | `X-Conversation-Id` | Conversation id — store it to continue the chat.                                |
+| `X-Price-Toman`     | Price of the whole voice request in Toman (speech-to-text + chat + text-to-speech). Absent when not billed. |
+| `X-Price-Usd`       | The same price in US dollars.                                                   |
+| `X-Exchange-Rate`   | Global exchange rate used (Toman per USD).                                      |
 
 Header values containing text are encoded with `encodeURIComponent` semantics; decode them
 with `decodeURIComponent` (or equivalent). Very long answers may exceed server/proxy header
@@ -260,6 +378,8 @@ Lists all uploaded documents.
 | `id`                | guid      | Document id.                                              |
 | `fileName`          | string    | Internal stored file name (randomized).                   |
 | `originalFileName`  | string    | Name as uploaded by the client.                            |
+| `workspaceId`       | int       | The workspace that owns the document (every customer of the workspace can use it). |
+| `workspaceName`     | string?   | Name of the workspace (list/get endpoints).                 |
 | `contentType`       | string    | MIME type.                                                 |
 | `docType`           | enum      | Document type (see *Document types*, numbers 0–6 except `ImageGeneration` and `ImageAnalysis`, which have no documents). |
 | `key`               | string?   | Optional partition/tenant key.                              |
@@ -297,6 +417,7 @@ Uploads and indexes a new document (`multipart/form-data`).
 | Field      | Type    | Required | Description                                                     |
 |------------|---------|----------|-------------------------------------------------------------------|
 | `file`     | file    | **yes**  | The document to upload. Must not exceed the configured max size (default 25 MB) and must use a supported extension (default `.txt`, `.md`). |
+| `workspaceId` | int? | admin: yes | The workspace the document belongs to. A customer's API key always uses its own customer's workspace (omit it; a different value is refused). An admin call made through a customer (`X-Customer-Id`) defaults to that customer's workspace. |
 | `docType`  | enum?   | no       | Document type (see *Document types*). Defaults to `GeneralChat`. |
 | `key`      | string? | no       | Optional partition/tenant key used to scope retrieval later.      |
 | `category` | string? | no       | Optional free-text category.                                       |
@@ -311,7 +432,18 @@ Uploads and indexes a new document (`multipart/form-data`).
 | `processingStatus` | string  | Final status after indexing (`Completed`/`Failed`). |
 | `processingError`  | string? | Error message if indexing failed.                |
 
-**Error responses:** `400 Bad Request` if the file is missing/empty, exceeds the max size, or has an unsupported extension.
+**Error responses:** `400 Bad Request` if the file is missing/empty, exceeds the max size, has an unsupported extension, or no workspace can be determined (an admin did not send `workspaceId`).
+
+#### `PUT /api/rag/documents/{id}`
+
+Edits a document's descriptive data and, for an admin, moves it to another workspace. **Body (JSON):**
+`workspaceId` (int, optional: omit to keep the workspace), `docType` (optional: omit to keep it), `key`,
+`category`, `tags`. **Output:** the updated `RagDocumentDto`. The file's content is not changed here (use
+`rebuild`). Moving a document sets its new workspace on the document **and on all of its chunks** in one
+transaction and drops its related account (an account belongs to one customer, so to one workspace), so it
+becomes a shared document of the new workspace. `400` when a text exceeds its limit (key 200, category 150,
+tags 1000), the workspace does not exist, or a non-admin asks to change the workspace; `404` when the
+document does not exist or is not reachable by the caller.
 
 #### `DELETE /api/rag/documents/{id}`
 
@@ -364,25 +496,29 @@ chat pipeline would retrieve.
 
 ### 5.3 RAG Instructions
 
-Base route: `api/rag/instructions` (JWT only). Instructions are extra system-prompt text
+Base route: `api/rag/instructions` (JWT admin, or `X-Api-Key` for the instructions limited to the key's customer). Every instruction belongs to a **workspace**, and may additionally be limited to **one customer** of it: with a customer it applies to that customer only; without one it applies to every customer of the workspace. Instructions are extra system-prompt text
 applied per document type (e.g. tone, formatting, or domain rules) and are automatically
 merged into the RAG chat system prompt for matching `docType` when `isActive` is `true`.
 
 #### `GET /api/rag/instructions`
 
-Lists all instructions.
+Lists instructions: an admin gets all of them (workspace-wide and customer-specific); a customer key gets only the ones limited to its customer.
 
 **Output:** array of `RagInstructionDto` (see fields below).
 
 #### `GET /api/rag/instructions/{id}`
 
-Gets one instruction by id. Returns `404 Not Found` if missing.
+Gets one instruction by id. Returns `404 Not Found` (body `{ "message": ... }`) if it does not exist or, for a customer key, is not limited to that customer. An admin can open any instruction.
 
 `RagInstructionDto` fields:
 
 | Field               | Type      | Description                                    |
 |---------------------|-----------|---------------------------------------------------|
 | `id`                | guid      | Instruction id.                                    |
+| `workspaceId`       | int       | The workspace the instruction belongs to.            |
+| `workspaceName`     | string?   | Name of the workspace (list/get endpoints).          |
+| `customerId`        | int?      | The one customer it applies to; `null` = every customer of the workspace. |
+| `customerName`      | string?   | Name of that customer (`null` for a workspace-wide instruction). |
 | `docType`           | enum      | Document type this instruction applies to.         |
 | `key`               | string?   | Optional partition/tenant key.                      |
 | `category`          | string?   | Optional free-text category.                        |
@@ -400,22 +536,33 @@ Creates a new instruction.
 
 | Field      | Type    | Required | Description                              |
 |------------|---------|----------|---------------------------------------------|
+| `workspaceId` | int? | admin: yes | The instruction's workspace. A customer key always writes to its own workspace and its own customer (send nothing). |
+| `customerId` | int? | no (admin) | Limit the instruction to this customer, which must belong to the workspace. Omit for a workspace-wide instruction. |
 | `docType`  | enum?   | no       | Document type this instruction applies to.  |
 | `key`      | string? | no       | Optional partition/tenant key.               |
 | `category` | string? | no       | Optional free-text category.                  |
 | `tags`     | string? | no       | Optional free-text tags.                        |
 | `content`  | string  | **yes**  | The instruction text.                           |
+| `isSystematic` | bool | no | The message template of the document type (one per customer, or one per workspace for a workspace-wide one). |
 
 **Output:** the created `RagInstructionDto`.
 
 #### `PUT /api/rag/instructions/{id}`
 
-Updates an existing instruction. **Input:** `id` (route) + same body shape as create, plus
-`isActive`. **Output:** the updated `RagInstructionDto`, or `404 Not Found` if it doesn't exist.
+Updates an existing instruction. **Input:** `id` (route) + same body shape as create, plus `isActive`.
+Admin-only owner fields: `workspaceId` (move to another workspace; omit to keep), `customerId` (limit to a
+customer of the workspace; omit to keep), `workspaceWide` (`true` = apply to every customer of the workspace,
+which clears the customer). Sending both `workspaceWide: true` and a `customerId` is refused, and an
+instruction limited to a customer cannot move to another workspace unless a customer of that workspace is
+chosen or `workspaceWide` is `true`. **Output:** the updated `RagInstructionDto`, or `404 Not Found` if it
+doesn't exist (or, for a customer key, is not limited to that customer). `400` when the content is empty, a
+text exceeds its limit (key 200, category 150, tags 1000), a non-admin tries to change the owner, the
+workspace or customer does not exist or does not match, or the change would create a second systematic
+instruction for the same owner and document type.
 
 #### `DELETE /api/rag/instructions/{id}`
 
-Deletes an instruction. **Output:** `204 No Content` on success, `404 Not Found` if missing.
+Deletes an instruction. **Output:** `204 No Content` on success, `404 Not Found` (body `{ "message": ... }`) if it does not exist or, for a customer key, is not limited to that customer. An admin can delete any instruction.
 
 ### 5.4 Image generation
 
@@ -445,6 +592,7 @@ Auth: JWT **or** `X-Api-Key`. Content type: `multipart/form-data`.
 | `images[].dataBase64`| string         | Image bytes, base64-encoded (no `data:` prefix).                |
 | `images[].mediaType` | string         | `image/png`, `image/jpeg` or `image/webp`.                      |
 | `text`               | string \| null | Accompanying model text, if any.                                |
+| `price`              | object \| null | What this request cost in Toman and USD. See *Request price*.   |
 
 **Errors:** `400` (blank `prompt`, more than 8 images, empty/oversized image, or an image that is not
 PNG/JPEG/WebP — the format is detected from the file bytes, not the declared content type),
@@ -489,7 +637,7 @@ Content type: `multipart/form-data`.
 | `docType`   | enum   | **yes**  | Normally `ImageOCR` — selects which instructions apply.               |
 | `key`       | string | **yes**  | Instruction key to use (send an empty value if none).                 |
 
-**Output** (200): `{ "extractedText": "..." }`. **Errors:** `400` (no image), `402` (credit exhausted).
+**Output** (200): `{ "extractedText": "...", "price": { "toman": ..., "usd": ..., "exchangeRate": ... } }` (see *Request price*). **Errors:** `400` (no image), `402` (credit exhausted).
 
 ```bash
 curl -X POST https://<host>/api/image/ocr \
@@ -527,6 +675,7 @@ Auth: JWT **or** `X-Api-Key`. Content type: `multipart/form-data`.
 | `tokenUsage.cachedInputTokenCount`| long   | Tokens served from prompt cache.         |
 | `tokenUsage.outputTokenCount`     | long   | Completion tokens.                       |
 | `tokenUsage.totalTokenCount`      | long   | Input + output.                          |
+| `price`                           | object \| null | What this request cost in Toman and USD. See *Request price*. |
 
 **Errors:** `400` (no image, more than 8, empty/oversized image, or not PNG/JPEG/WebP), `402` (credit
 exhausted), `422` (no model assigned for the feature, the model lacks image-input/text-output support,
@@ -542,6 +691,40 @@ curl -X POST https://<host>/api/image-analysis \
 | jq -r '.text'
 ```
 
+### 5.7 Speech-to-text and text-to-speech (admin panel)
+
+Standalone speech endpoints used by the admin panel's «گفتار و صدا» page. **JWT only** — they are not
+exposed to customer API keys. A call made with an admin JWT (no customer) is not billed and has no price;
+a call made on behalf of a customer is billed and carries the price. (For customers, use the voice-chat
+endpoint in section 5.1, which runs speech-to-text → RAG chat → text-to-speech.)
+
+#### `POST /api/speech/transcribe`
+
+Content type: `multipart/form-data` (max 25 MB).
+
+| Field      | Type   | Required | Description                                                              |
+|------------|--------|----------|--------------------------------------------------------------------------|
+| `audio`    | file   | **yes**  | `mp3`, `mpeg`, `mpga`, `wav`, `flac`, `m4a`, `mp4`, `ogg` or `webm`.     |
+| `language` | string | no       | Language hint, e.g. `fa`, `en`.                                          |
+
+**Output** (200): `{ "text": "...", "price": null }` (`price` is filled only when billed to a customer). **Errors:** `400` (no file / unsupported type), `422`, `502` (provider error).
+
+#### `POST /api/speech/synthesize`
+
+Content type: `application/json`.
+
+```json
+{ "text": "سلام دنیا", "voice": "alloy" }
+```
+
+| Field   | Type   | Required | Description                                                                                       |
+|---------|--------|----------|---------------------------------------------------------------------------------------------------|
+| `text`  | string | **yes**  | 1–4096 characters.                                                                                |
+| `voice` | string | no       | A voice listed on the chosen TTS model (voices are per model, set on the AI Models page). Blank = the model's first voice. |
+| `modelId` | guid | no | Admin-only TTS model override; default = model assigned to feature «متن به گفتار». Customers get `403`. |
+
+**Output** (200): the spoken audio as `audio/mpeg` (binary); when billed to a customer, the price is in the `X-Price-Toman`, `X-Price-Usd` and `X-Exchange-Rate` headers. **Errors:** `400` (blank/too long text), `403` (model override by a customer), `422` (unknown voice for the model, wrong model kind, no model assigned), `502`.
+
 ---
 
 ## 6. Typical client workflow
@@ -550,7 +733,7 @@ curl -X POST https://<host>/api/image-analysis \
 2. (Optional) Add per-`docType` instructions: `POST /api/rag/instructions`.
 3. Start a conversation: `POST /api/rag/chat/new-session` → store `conversationId`.
 4. Send messages: `POST /api/rag/chat/send` with the stored `conversationId`, reading
-   `responseText` and `citations` from each response.
+   `responseText`, `citations` and `price` (what the request cost, in Toman and USD) from each response.
 5. (Optional) Use `POST /api/rag/documents/search` to debug/preview retrieval quality
    independent of the chat model.
 
@@ -568,3 +751,85 @@ curl -X POST https://<host>/api/image-analysis \
    per analysis job (e.g. `qa-inspection`).
 2. Call `POST /api/image-analysis` with `images` (+ `prompt`, `key`, `requestId`).
 3. Read `text`; on a timeout retry with the **same** `requestId` to avoid a double charge.
+
+
+### Speech models and voices
+
+Speech models are ordinary entries on the AI Models page, with kind **Speech-to-text** or **Text-to-speech**.
+Each is assigned to the features «گفتار به متن» / «متن به گفتار» (global default or per customer), like any other
+model. A text-to-speech model carries its own comma-separated **voices** (first = default), because voice names are
+provider/model specific and are not guaranteed to work across models. The migration `AddSpeechModelsAndVoices`
+seeds the previously hard-coded models (`microsoft/mai-transcribe-2`, `openai/tts-1-hd` with the OpenAI voice set)
+as global defaults, so behaviour is unchanged until an admin changes it. Speech calls made for a customer (including the voice-chat endpoint) are metered and priced like any other model call; admin-panel calls without a customer are not billed.
+
+
+### Conversation history and retrieved chunks
+
+For `send` (and the voice endpoint), the knowledge-base chunks retrieved for a message are shown to the model
+**for that turn only**. The saved conversation history keeps the user's own message and the model's answers, so the
+prompt does not grow by up to 20 chunks per turn. Follow-up questions are re-retrieved on their own text, and the
+model can call its knowledge-base search tool when it needs more. Conversations created before this change keep the
+chunks already stored in their history. An unknown `conversationId` now returns *conversation not found* instead of a
+server error.
+
+---
+
+## 7. Workspaces, customers and related accounts
+
+### 7.0 The ownership model
+
+- A **workspace** groups customers that share knowledge. Every customer belongs to **exactly one** workspace.
+- Every **RAG document belongs to a workspace** (never directly to a customer): every customer of the workspace can use it. A document may additionally be private to one **related account** (see 7.1).
+- Every **instruction belongs to a workspace** and may additionally be limited to **one customer** of it. Limited to a customer: it applies to that customer only. Not limited: it applies to every customer of the workspace.
+- **API keys, usage records, credit and every financial calculation stay with the customer.** Workspaces never change who is billed.
+
+Which workspace a request uses is never taken from the client: it is the workspace of the customer the request works on (the API key's customer, or, for an admin, the customer chosen with `X-Customer-Id`). Admins create workspaces and choose a workspace explicitly when creating documents and instructions.
+
+**Existing data (migration `AddWorkspaces`).** A customer that owned documents got a workspace of its own (named after it, so its documents stay private to it). Every other customer, and every document or instruction that had no customer (legacy shared data), went to the workspace named **Default**. A customer-owned instruction keeps its customer and belongs to that customer's workspace. Customers with a workspace of their own no longer see the legacy shared data unless an admin moves them to the Default workspace.
+
+A platform that serves many end users can keep each user's documents private with a **related account**: the platform's own id for that user. SiloAI does not manage related accounts (no sign-up, no admin page): the platform sends its id and SiloAI creates the record the first time it sees it.
+
+### 7.1 Related accounts
+
+Send `X-Related-Account-Id: <your user id>` with any request made with your API key (letters, digits and `_ . : @ -`, up to 200 characters).
+
+| Request | What it works on |
+|---|---|
+| No header | The workspace's shared documents (documents without a related account) |
+| With the header | That account's own documents, plus the workspace's shared ones when chatting |
+
+- Upload with the header: the document belongs to the key's workspace **and** to that account, and is visible to that account only (never to other accounts, never to other workspaces).
+- Upload without it: the document is shared by all customers of the workspace.
+- Listing, opening, rebuilding, editing and deleting documents only reach what the same header would reach (a customer key manages the documents of its workspace).
+- Instructions are never per account: they apply to the whole workspace or to one customer, and are managed without the header.
+
+### 7.2 Where the data is used
+
+The same rules apply to every AI feature of a request: chat (with or without file attachments), voice chat, image generation, image analysis and file tasks; text-to-speech and speech-to-text retrieve no documents but are billed and attributed to the same customer and account.
+
+- **Retrieval (RAG)** searches only the documents of the caller's workspace: its shared documents plus the caller account's own. Never another workspace's documents, and never another account's. The filter is applied on the vector chunk itself (chunks carry a copy of their document's workspace and account).
+- **Instructions** that apply to a chat: the workspace-wide instructions of the caller's workspace plus the ones limited to the caller's customer. Another customer's instruction never applies, even in the same workspace. When both kinds exist for the same document type, the customer's own instructions replace the workspace-wide ones of the same kind (regular instructions, and the systematic message template, are replaced separately); a kind the customer has not defined falls back to the workspace-wide one.
+- **A chat with no customer** (an admin chat with none chosen) has no workspace: it gets **no** documents and **no** instructions.
+- Conversations belong to the account that started them; another account cannot continue them (it receives the same answer as for an unknown conversation id).
+
+### 7.3 Billing
+
+The credit balance stays with the customer, so the platform pays for all its accounts. Usage records carry the related account so usage can be reported per account. Uploading a document is billed as an embedding charge to the calling customer (an admin upload is not billed); the upload response contains `price`, and an upload the customer cannot afford is rejected and removed.
+
+### 7.4 Admin panel
+
+- **Workspaces** (`/workspaces`, admin only, sidebar link for admins). Create, rename (name must be unique), describe and delete workspaces. A workspace that still holds customers, documents or instructions cannot be deleted. The grid shows how many customers, documents and instructions each workspace holds. API: `admin/workspaces` (JWT admin only).
+- **Customers** (`/customers`). The create and edit dialogs have a **workspace** field and the grid a workspace column. A new customer without a workspace joins the oldest one (Default). Moving a customer to another workspace also moves its customer-specific instructions and the documents private to its related accounts to the new workspace.
+- **Knowledge** (`/knowledge`). The **workspace** is a field inside the form, for a new file and for editing one; the saved files open in a modal with a workspace column. "ویرایش" fills the form: an admin can change the workspace (the file and all its chunks move; its related account is dropped) and the descriptive fields. The file content is replaced with "بازسازی". The page ignores any customer left selected on the Chat page.
+- **Instructions** (`/rag-instructions`, admin only, sidebar link for admins). The form has a **workspace** field (required) and an optional **customer** field limited to the customers of the chosen workspace ("all customers of the workspace" when empty), for new and existing instructions; the list opens in a modal with workspace and customer columns. Moving a systematic instruction is refused when the target owner already has a systematic one for that document type.
+- **Chat** (`/chat`). The admin chooses the customer (and, optionally, a related account) in a bar at the top (`X-Customer-Id`, `X-Related-Account-Id`): the chat then uses that customer's workspace.
+- Deleting a customer removes the instructions limited to it and its related accounts (with the documents private to them). Workspace documents stay.
+
+### 7.5 Errors
+
+| HTTP | Meaning |
+|---|---|
+| 400 | Invalid `X-Related-Account-Id`, or an upload/instruction for which no workspace can be determined |
+| 400 | Editing a document or instruction: empty content (instructions), a text over its limit (key 200, category 150, tags 1000), a workspace or customer that does not exist (or a customer that is not in the instruction's workspace), a second systematic instruction for the same owner and document type, or a non-admin trying to change the workspace or customer |
+| 400 | Workspaces: a missing or duplicate name; deleting a workspace that still holds customers, documents or instructions |
+| 404 | A document, instruction or conversation that does not exist for this caller (body `{ "message": ... }` for documents, instructions and workspaces) |

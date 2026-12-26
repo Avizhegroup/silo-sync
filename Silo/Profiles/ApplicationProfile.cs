@@ -115,11 +115,21 @@ public class ApplicationProfile : Profile
 
         CreateMap<SaveTruckCrossShipmentFeeConfigsCommand, GetAllTruckCrossShipmentFeeVm>().ReverseMap();
 
-        CreateMap<ApplicationUser, UserChoosableDto>().ReverseMap();
+        CreateMap<ApplicationUser, UserChoosableDto>().ReverseMap(); 
+
         CreateMap<GetAllUsersVm, ApplicationUser>().ReverseMap();
+
         CreateMap<GetGalleryMediasDto, SaveGalleryMediaWithFileVm>().ReverseMap();
+
         CreateMap<GetAllActionTypesDto, CreateNewActionTypeCommand>();
+
         CreateMap<GetAllDestinationTypeDto, CreateNewDestinationTypeCommand>().ReverseMap();
+
         CreateMap<CreateNewDestinationTypeCommand, WarehouseType>().ReverseMap();
+
+        CreateMap<GetAllStationsDto, CreateNewStationCommand>().ForMember(dest => dest.Type, opt => opt.MapFrom(src => (StationTypeEnum?)src.Type))
+         .ForMember(dest => dest.StationStatus, opt => opt.MapFrom(src => (StationStatusEnum?)src.StationStatus))
+         .ReverseMap();
+
     }
 }

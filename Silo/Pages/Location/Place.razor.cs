@@ -42,7 +42,7 @@ public partial class Place
     public List<GetDocProductDataByDocKeyVm> Documents = new();
     public GetAllUhfReaderLogByActionIdQuery SearchGateAction = new();
     public List<Get100LastActionsByIdVm> GateActionsData;
-    public List<GetAllStationsVm> Stations;
+    public List<GetAllStationsDto> Stations;
     public List<string> TempNewSerials = new();
     public List<int> LogGateActionIds = new();
     public GetAllActionTypesDto ActionType = new();
@@ -287,6 +287,33 @@ public partial class Place
             Errors.ErrorTitle = "";
 
             Errors.Serials = result.Value.ToList();
+
+            await ErrorModal.Open(new());
+        }
+
+        IsLoading = false;
+    }
+
+    public async Task OnUploadSelectExcelComplete(string path)
+    {
+        IsLoading = true;
+
+        var result = await Api.PostFileAsync<List<string>>(
+            "InputExcelFileSelect",
+            path,
+            new("sourceWarehouseCode", DirectPlaceDto.SourceWarehouseCode),
+            new("userToken", UserId));
+
+        if (result.Successful && result.Value.Any())
+        {
+            await AddNewSerials(result.Value, -1);
+        }
+        else
+        {
+            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
+
+            Errors.ErrorTitle = "";
+            Errors.Serials = result.Value?.ToList() ?? new();
 
             await ErrorModal.Open(new());
         }
@@ -1407,7 +1434,7 @@ public partial class Place
         else if (Mode == 2)
         {
             PageTitle = TextResources.APP_StringKeys_View_Position_Place;
-            InnerPermissions.AdditionalData.Add("Select", "Modal,Serial");
+            InnerPermissions.AdditionalData.Add("Select", "Modal,Serial,Excel");
         }
         else
         {
@@ -1466,8 +1493,8 @@ public partial class Place
 
     private async Task LoadStations()
     {
-        Stations = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-       , new GetAllStationsVmContext())).Value;
+        Stations = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+             , "Station/ReadAll")).Value.List;
 
         if (ActiveStations.HasValue() && ActiveStations.Split(',').Any())
         {

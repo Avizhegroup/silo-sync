@@ -252,7 +252,8 @@
                             </GridCommandButton>
                         </GridToolBarTemplate>
                         <GridExport>
-                            <GridExcelExport AllPages="true" FileName="@TextResources.APP_StringKeys_View_Report_Inventory" />
+                            <GridExcelExport AllPages="true" FileName="@TextResources.APP_StringKeys_View_Report_Inventory"
+                                             OnBeforeExport="@(async(e) => await OnExcelBeforeExport(e,TextResources.APP_StringKeys_View_Report_Inventory))" />
                         </GridExport>
                         <GridColumns>
                             <GridColumn Field="@nameof(GetAllInventoryBySerialVm.ProductSerial)"

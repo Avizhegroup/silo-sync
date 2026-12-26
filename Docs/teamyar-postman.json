@@ -1,0 +1,355 @@
+{
+  "info": {
+    "name": "RFID Silo - تست ۱ (اتصال و SaveTag)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "تست مستقیم API سیلو با همان شکل درخواست‌های بات‌های تیم‌یار (README v2). اول baseUrl و token را در Variables بگذارید، بعد درخواست‌ها را به ترتیب ۰ تا ۷ بفرستید (یا Run collection)."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://192.168.110.1:8030"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "productCode",
+      "value": "01010000007"
+    },
+    {
+      "key": "warehouseCode",
+      "value": "209"
+    },
+    {
+      "key": "productTypeCode",
+      "value": "01"
+    },
+    {
+      "key": "printFormatCode",
+      "value": "SALE-001"
+    },
+    {
+      "key": "serial",
+      "value": ""
+    },
+    {
+      "key": "cidSave",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0) اتصال و توکن: سری ساخت ناموجود",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"commandUniqueId\": \"{{$guid}}\",\n  \"serials\": [\n    \"TY-NOPE-0000\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/RfidCore/v3/TeamYar/GetTagsBySerials",
+        "description": "فقط اتصال و توکن را می‌سنجد. انتظار: 200 با فهرست خالی یا 404 با بدنه‌ی JSON. 401 یعنی توکن غلط است."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('کد پاسخ: ' + pm.response.code, function () {",
+              "  pm.expect([200, 404]).to.include(pm.response.code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1) SaveTag سری ساخت آزمایشی",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"commandUniqueId\": \"{{cidSave}}\",\n  \"data\": [\n    {\n      \"productCode\": \"{{productCode}}\",\n      \"documentCode\": \"TYTEST-{{serial}}\",\n      \"documentType\": 1,\n      \"productSerial\": \"{{serial}}\",\n      \"warehouseCode\": \"{{warehouseCode}}\",\n      \"productTypeCode\": \"{{productTypeCode}}\",\n      \"originalCount\": 1250,\n      \"unitForOriginalCount\": \"کیلوگرم\",\n      \"subCount\": 3,\n      \"unitForSubCount\": \"رول\",\n      \"date\": \"1405/09/15\",\n      \"printData\": [\n        {\n          \"title\": \"عرض (میلی‌متر)\",\n          \"value\": \"1000\"\n        },\n        {\n          \"title\": \"گرماژ (گرم بر متر مربع)\",\n          \"value\": \"200\"\n        },\n        {\n          \"title\": \"وزن فرمولی (کیلوگرم)\",\n          \"value\": \"1250\"\n        },\n        {\n          \"title\": \"Grade\",\n          \"value\": \"A\"\n        }\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/RfidCore/v3/TeamYar/SaveTag",
+        "description": "همان شکلی که بات‌های تیم‌یار بعد از رسید خرید می‌فرستند. هر اجرا یک سری ساخت تازه (serial) و یک commandUniqueId تازه (cidSave) می‌سازد. انتظار: 200."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var s = 'TY-TEST-' + Date.now().toString().slice(-8);",
+              "pm.collectionVariables.set('serial', s);",
+              "pm.collectionVariables.set('cidSave', pm.variables.replaceIn('{{$guid}}'));",
+              "console.log('serial = ' + s + ' | cidSave = ' + pm.collectionVariables.get('cidSave'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('کد پاسخ: ' + pm.response.code, function () {",
+              "  pm.expect([200]).to.include(pm.response.code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2) تکرار همان SaveTag (همان commandUniqueId)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"commandUniqueId\": \"{{cidSave}}\",\n  \"data\": [\n    {\n      \"productCode\": \"{{productCode}}\",\n      \"documentCode\": \"TYTEST-{{serial}}\",\n      \"documentType\": 1,\n      \"productSerial\": \"{{serial}}\",\n      \"warehouseCode\": \"{{warehouseCode}}\",\n      \"productTypeCode\": \"{{productTypeCode}}\",\n      \"originalCount\": 1250,\n      \"unitForOriginalCount\": \"کیلوگرم\",\n      \"date\": \"1405/09/15\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/RfidCore/v3/TeamYar/SaveTag",
+        "description": "شبیه وقتی که جواب قبلی به تیم‌یار نرسیده و دوباره می‌فرستد. انتظار: 409 (تکراری) و سری ساخت دوبار ثبت نشود."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('کد پاسخ: ' + pm.response.code, function () {",
+              "  pm.expect([409]).to.include(pm.response.code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3) GetRequestResponse نتیجه‌ی درخواست ۱",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"commandUniqueId\": \"{{cidSave}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/RfidCore/v3/TeamYar/GetRequestResponse",
+        "description": "بعد از 409، تیم‌یار نتیجه‌ی واقعی درخواست اول را این‌طور می‌خواند. انتظار: 200 با successful = true."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('کد پاسخ: ' + pm.response.code, function () {",
+              "  pm.expect([200]).to.include(pm.response.code);",
+              "});",
+              "pm.test('successful = true', function () {",
+              "  var j = pm.response.json(); var v = (j.successful !== undefined) ? j.successful : (j.value && j.value.successful);",
+              "  pm.expect(v).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4) GetTagsBySerials بعد از ثبت",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"commandUniqueId\": \"{{$guid}}\",\n  \"serials\": [\n    \"{{serial}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/RfidCore/v3/TeamYar/GetTagsBySerials",
+        "description": "سری ساخت باید پیدا شود. پاسخ کامل را نگه دارید (نام فیلدها مهم است: epc، وضعیت، انبار، qcResult)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('کد پاسخ: ' + pm.response.code, function () {",
+              "  pm.expect([200]).to.include(pm.response.code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5) SetPrintFormat قالب برچسب",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"commandUniqueId\": \"{{$guid}}\",\n  \"serials\": [\n    \"{{serial}}\"\n  ],\n  \"printFormatCode\": \"{{printFormatCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/RfidCore/v3/TeamYar/SetPrintFormat",
+        "description": "کد قالب برچسب فروش را برای سری ساخت می‌فرستد. اگر آویژه هنوز قالب SALE-001 را ندارد، جوابش را یادداشت کنید."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('کد پاسخ: ' + pm.response.code, function () {",
+              "  pm.expect([200, 404]).to.include(pm.response.code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6) RevokeTags پاک‌سازی",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"commandUniqueId\": \"{{$guid}}\",\n  \"serials\": [\n    \"{{serial}}\"\n  ],\n  \"documentCode\": \"TYTEST-REV-{{serial}}\",\n  \"date\": \"1405/09/15\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/RfidCore/v3/TeamYar/RevokeTags",
+        "description": "سری ساخت آزمایشی را باطل می‌کند. انتظار: 200."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('کد پاسخ: ' + pm.response.code, function () {",
+              "  pm.expect([200]).to.include(pm.response.code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7) SaveTag دوباره‌ی سری باطل‌شده",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"commandUniqueId\": \"{{$guid}}\",\n  \"data\": [\n    {\n      \"productCode\": \"{{productCode}}\",\n      \"documentCode\": \"TYTEST2-{{serial}}\",\n      \"documentType\": 1,\n      \"productSerial\": \"{{serial}}\",\n      \"warehouseCode\": \"{{warehouseCode}}\",\n      \"productTypeCode\": \"{{productTypeCode}}\",\n      \"originalCount\": 1250,\n      \"unitForOriginalCount\": \"کیلوگرم\",\n      \"date\": \"1405/09/15\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/RfidCore/v3/TeamYar/SaveTag",
+        "description": "طبق جواب آویژه سری باطل‌شده دوباره ثبت نمی‌شود. انتظار: خطا (4xx). اگر 200 آمد، به آویژه بگویید."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('باید رد شود (4xx)', function () { pm.expect(pm.response.code).to.be.within(400, 499); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

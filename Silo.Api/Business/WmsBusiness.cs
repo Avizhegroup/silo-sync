@@ -29621,31 +29621,93 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
     }
 
     /// <summary>
+    /// The codes of the consuming production units TeamYar accepts (TeamYar:Consumption:Units, or the three agreed codes).
+    /// Each one is the Code of a Warehouse in Silo.
+    /// </summary>
+    private List<string> GetTeamYarConsumptionUnitCodes()
+    {
+        var configured = configuration.GetSection("TeamYar:Consumption:Units").GetChildren()
+                                      .Select(c => c.Value?.Trim())
+                                      .Where(v => !string.IsNullOrEmpty(v))
+                                      .Distinct()
+                                      .ToList();
+
+        return configured.Count > 0 ? configured : TeamYarConstants.DefaultConsumptionUnits.ToList();
+    }
+
+    /// <summary>
+    /// The production units the operator can choose on the handheld before a consumption request: the Warehouse code (what is
+    /// sent as consumptionUnit) and the Warehouse title (only for display). Only the units that exist as warehouses are returned.
+    /// </summary>
+    public List<TeamYarConsumptionUnit> SGetTeamYarConsumptionUnits()
+    {
+        var codes = GetTeamYarConsumptionUnitCodes();
+
+        var warehouses = apiContext.Warehouses.AsNoTracking()
+                                   .Where(w => codes.Contains(w.Code))
+                                   .Select(w => new { w.Code, w.Title })
+                                   .ToList();
+
+        return codes.Where(code => warehouses.Any(w => w.Code == code))
+                    .Select(code => new TeamYarConsumptionUnit
+                    {
+                        Code = code,
+                        Title = warehouses.First(w => w.Code == code).Title ?? code
+                    })
+                    .ToList();
+    }
+
+    /// <summary>
     /// ConsumptionRequest: an operator scanned tags for production consumption. The handheld calls this method like any
     /// other S method. The message is saved into SEC (status 1) and sent by STeamYar.
-    /// Returns the commandUniqueId of the request (the operator needs it to cancel), several ids joined with ',' when there
-    /// are more than 500 serials, or an empty text when nothing was saved (TeamYar:Enabled is false, or no serial came from TeamYar).
+    /// consumptionUnit is required: the code of the consuming production unit that the operator chose on the device. It is the Code
+    /// of a Warehouse and must be one of the units from SGetTeamYarConsumptionUnits (TeamYar answers 400 for any other value, and
+    /// then the message would stay pending). TeamYar uses it as both the consuming and the requesting unit of the voucher.
+    /// The answer says whether the request was saved, with its commandUniqueId (the operator needs it to cancel; several ids joined
+    /// with ',' when there are more than 500 serials) or with the reason when it was refused.
     /// </summary>
-    public string SSaveTeamYarConsumptionRequest(List<string> serials
+    public TeamYarConsumptionRequestResult SSaveTeamYarConsumptionRequest(List<string> serials
         , string location
         , string requestedBy
         , string consumptionUnit
-        , string requestingUnit
         , string username
         , string deviceCode)
     {
-        if (!IsTeamYarEnabled() || serials is null)
+        if (!IsTeamYarEnabled())
         {
-            return string.Empty;
+            return TeamYarConsumptionRequestResult.Fail("TeamYar is not enabled (TeamYar:Enabled is false).");
+        }
+
+        if (serials is null || serials.Count == 0)
+        {
+            return TeamYarConsumptionRequestResult.Fail("serials is required.");
         }
 
         try
         {
+            var unit = consumptionUnit?.Trim();
+            var allowed = GetTeamYarConsumptionUnitCodes();
+
+            if (string.IsNullOrEmpty(unit))
+            {
+                return TeamYarConsumptionRequestResult.Fail($"consumptionUnit is required: choose the production process ({string.Join(", ", allowed)}).");
+            }
+
+            if (!allowed.Contains(unit))
+            {
+                return TeamYarConsumptionRequestResult.Fail($"consumptionUnit '{unit}' is not one of the units TeamYar accepts ({string.Join(", ", allowed)}).");
+            }
+
+            if (!apiContext.Warehouses.AsNoTracking().Any(w => w.Code == unit))
+            {
+                return TeamYarConsumptionRequestResult.Fail($"consumptionUnit '{unit}' is not a warehouse code of Silo.");
+            }
+
             var teamYarSerials = GetTeamYarSerials(serials);
 
             if (teamYarSerials.Count == 0)
             {
-                return string.Empty;
+                return TeamYarConsumptionRequestResult.Fail("none of the serials came from TeamYar, so there is nothing to request.");
             }
 
             var requester = requestedBy.HasValue() ? requestedBy : GetTeamYarUserName(username);
@@ -29658,21 +29720,20 @@ WHERE        (fld_InventoryHeaderId =  " + InventoryHeaderId + ") ";
                     Serials = chunk.ToList(),
                     Location = location.HasValue() ? location : null,
                     RequestedBy = requester,
-                    ConsumptionUnit = consumptionUnit.HasValue() ? consumptionUnit : null,
-                    RequestingUnit = requestingUnit.HasValue() ? requestingUnit : null
+                    ConsumptionUnit = unit
                 };
 
                 SaveTeamYarSec(message, username, deviceCode);
                 ids.Add(message.CommandUniqueId);
             }
 
-            return string.Join(",", ids);
+            return new TeamYarConsumptionRequestResult { Saved = true, CommandUniqueId = string.Join(",", ids) };
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Could not save the TeamYar ConsumptionRequest message.");
 
-            return string.Empty;
+            return TeamYarConsumptionRequestResult.Fail("the request could not be saved, see the Silo log.");
         }
     }
 

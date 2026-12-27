@@ -26,6 +26,12 @@ public static class TeamYarConstants
     /// </summary>
     public const string ConsumptionMovementDescription = "TeamYar consumption";
 
+    /// <summary>
+    /// The consuming production units that TeamYar accepts in the consumptionUnit of a ConsumptionRequest
+    /// (cost centers of the Qazvin factory). Each one is the Code of a Warehouse in Silo. TeamYar:Consumption:Units overrides it.
+    /// </summary>
+    public static readonly string[] DefaultConsumptionUnits = ["10200108", "10200109", "10200110"];
+
     /// <summary>Maximum messages sent in one STeamYar run.</summary>
     public const int SendBatchSize = 100;
 }

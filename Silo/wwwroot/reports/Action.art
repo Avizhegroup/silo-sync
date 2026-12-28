@@ -335,7 +335,7 @@
       },
       {
         "type": "text",
-        "text": "{Now:g} : تاریخ",
+        "text": "{DateTimeString}",
         "fontFamily": "Calibri",
         "fontSize": 9,
         "bold": false,
@@ -445,7 +445,7 @@
       "cornerRadiusMm": 3,
       "id": "7d63cccb45e9476db2611621238d801a",
       "name": "RectanglePrimitive2",
-      "x": 9.91,
+      "x": 10,
       "y": 10,
       "width": 53.34,
       "height": 27.85,
@@ -482,7 +482,7 @@
     },
     {
       "type": "repeater",
-      "dataSource": "ExitActionPrintMainDto",
+      "dataSource": "TagMovementPrintDto",
       "header": {
         "heightMm": 5.08,
         "elements": [

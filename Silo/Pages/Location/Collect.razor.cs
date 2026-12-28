@@ -34,6 +34,7 @@ public partial class Collect
     [Inject] public IMapper Mapper { get; set; }
     [Inject] public Microsoft.AspNetCore.Hosting.IHostingEnvironment Environment { get; set; }
     [Inject] public IExport Export { get; set; }
+    [Inject] public AReport.ReportExporter ReportExporter { get; set; }
     [Inject] public IConfiguration Configuration { get; set; }
     [Parameter] public string RedirectedDocumentCode { get; set; }
     [Parameter] public string RedirectedDocumentType { get; set; }
@@ -129,7 +130,8 @@ public partial class Collect
 
         Plans = (await Api.PostAsync<List<GateProductDto>>("SGetCollectProductList",
                        new KeyValuePair<string, object>("documentKey", DocumentKeyTypeRequest.Key),
-                       new KeyValuePair<string, object>("documentType", DocumentKeyTypeRequest.Type)
+                       new KeyValuePair<string, object>("documentType", DocumentKeyTypeRequest.Type),
+                         new KeyValuePair<string, object>("WarehouseCode", "1")
                        )).Value;
 
         IsLoading = false;
@@ -532,18 +534,13 @@ public partial class Collect
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-         , "PreparedReport/Create"
-         , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        if (response.Value.Result < 1)
-        {
-            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-            return;
-        }
-
-        await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }

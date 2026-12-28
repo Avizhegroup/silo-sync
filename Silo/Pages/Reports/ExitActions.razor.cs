@@ -2,7 +2,6 @@
 using System.Text.Json;
 using AutoMapper;
 using Newtonsoft.Json.Linq;
-using Silo.Application;
 using Silo.Shared.Components.Print;
 using Silo.Shared.Tools;
 
@@ -57,6 +56,7 @@ public partial class ExitActions
     [Inject] public IConfiguration Configuration { get; set; }
     [Inject] public Microsoft.AspNetCore.Hosting.IHostingEnvironment Environment { get; set; }
     [Inject] public IExport Export { get; set; }
+    [Inject] public AReport.ReportExporter ReportExporter { get; set; }
     [Inject] public IExport Exporter { get; set; }
     [Inject] public IMapper Mapper { get; set; }
     [Inject] public IFormalDataCache FormalCache { get; set; }
@@ -418,18 +418,13 @@ public partial class ExitActions
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-         , "PreparedReport/Create"
-         , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        if (response.Value.Result < 1)
-        {
-            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-            return;
-        }
-
-        await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }
@@ -471,18 +466,13 @@ public partial class ExitActions
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-         , "PreparedReport/Create"
-         , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        if (response.Value.Result < 1)
-        {
-            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-            return;
-        }
-
-        await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }
@@ -638,24 +628,19 @@ public partial class ExitActions
             CreatePreparedReportCommand command = new ()
             {
                 Title = PageTitle,
-                ReportFileName = format.Path,
+                ReportFileName = Path.GetFileNameWithoutExtension(format.Path),
                 Variables = variables,
                 DataSources = dataSources,
                 Images = images
             };
 
-            var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-         , "PreparedReport/Create"
-         , command);
+            using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+                , command.Title
+                , command.DataSources
+                , command.Images
+                , command.Variables);
 
-            if (response.Value.Result < 1)
-            {
-                Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-                return;
-            }
-
-            await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+            await Export.ShowReport(reportPdf, command.Title);
         }
 
         void PrepareFilters()

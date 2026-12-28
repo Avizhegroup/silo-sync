@@ -70,6 +70,7 @@ public partial class Place
     [Inject] public IMapper Mapper { get; set; }
     [Inject] public IExcelExport ExcelExporter { get; set; }
     [Inject] public IExport Exporter { get; set; }
+    [Inject] public AReport.ReportExporter ReportExporter { get; set; }
     [Inject] public NavigationManager NavigationManager { get; set; }
     [Inject] public IConfiguration Configuration { get; set; }
     [Inject] public Microsoft.AspNetCore.Hosting.IHostingEnvironment Environment { get; set; }
@@ -877,24 +878,19 @@ public partial class Place
             var command = new CreatePreparedReportCommand
             {
                 Title = PageTitle,
-                ReportFileName = format.Path,
+                ReportFileName = Path.GetFileNameWithoutExtension(format.Path),
                 Variables = variables,
                 DataSources = dataSources,
                 Images = images
             };
 
-            var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-         , "PreparedReport/Create"
-         , command);
+            using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+                , command.Title
+                , command.DataSources
+                , command.Images
+                , command.Variables);
 
-            if (response.Value.Result < 1)
-            {
-                Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-                return;
-            }
-
-            await Exporter.ExportAndDownloadUsingBypass(response.Value.Result);
+            await Exporter.ShowReport(reportPdf, command.Title);
         }
     }
     #endregion

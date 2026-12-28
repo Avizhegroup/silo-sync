@@ -1,9 +1,12 @@
 ﻿using System.IO.Compression;
+using AReport;
+using AReport.Blazor;
+using AReport.Fonts;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.FeatureManagement;
+using Silo.Extensions;
 using Silo.Modules.Ai;
 using Silo.Profiles;
-using Telerik.Blazor.Services;
 
 namespace Silo;
 
@@ -39,6 +42,8 @@ public static partial class Program
         services.AddAuthenticationCore();
 
         services.AddInfrastructureWebServices(configuration);
+
+        services.AddAReportConfig(configuration);
 
         services.AddAiModuleServices();
 

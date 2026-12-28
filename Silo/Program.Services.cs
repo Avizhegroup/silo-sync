@@ -1,8 +1,10 @@
 ﻿using System.IO.Compression;
-using Microsoft.AspNetCore.ResponseCompression;
-using Microsoft.FeatureManagement;
 using AReport;
 using AReport.Blazor;
+using AReport.Fonts;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.FeatureManagement;
+using Silo.Extensions;
 using Silo.Modules.Ai;
 using Silo.Profiles;
 
@@ -41,21 +43,7 @@ public static partial class Program
 
         services.AddInfrastructureWebServices(configuration);
 
-        services.AddSingleton(sp =>
-        {
-            string webRoot = sp.GetRequiredService<IWebHostEnvironment>().WebRootPath;
-
-            ReportOptions options = new()
-            {
-                ReportsDirectory = Path.Combine(webRoot, "reports")
-            };
-
-            options.Fonts.Directories.Add(Path.Combine(webRoot, "fonts", "IranSans", "ttf"));
-
-            return options;
-        });
-
-        services.AddAReport();
+        services.AddAReportConfig(configuration);
 
         services.AddAiModuleServices();
 

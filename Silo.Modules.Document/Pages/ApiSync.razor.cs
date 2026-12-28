@@ -20,7 +20,7 @@ public partial class ApiSync
     public ProductCodesDto ProductCodes = new();
     public List<GetAllActionTypesDto> ActionTypes;
     public string CompanyName;
-    public List<GetAllStationsVm> Stations;
+    public List<GetAllStationsDto> Stations;
 
     public ProductCodeModal ProductCodeModal { get; set; }
     public Modal ModalDetails { get; set; }
@@ -46,8 +46,8 @@ public partial class ApiSync
         ActionTypes = (await Api.SendAsyncObjectByUri<GetAllActionTypesVm>(HttpMethod.Get
        , "ActionType/ReadAll")).Value.List;
 
-        Stations = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-                , new GetAllStationsVmContext())).Value;
+        Stations = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+               , "Station/ReadAll")).Value.List;
 
         IsLoading = false;
     }

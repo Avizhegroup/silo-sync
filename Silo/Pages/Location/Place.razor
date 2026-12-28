@@ -104,6 +104,28 @@
                             <MaterialIcon IconName="Checklist_rtl"></MaterialIcon>
                         </button>
                     }
+                    @if (InnerPermissions.AdditionalData["Select"].ToString().Contains("Excel"))
+                    {
+                        @if (DirectPlaceDto.SourceWarehouseCode.HasValue() &&
+                             DirectPlaceDto.DestinationWarehouseCode.HasValue())
+                        {
+                            <div style="margin-left: 727px; height: 42px;">
+                                <FileUpload AllowedExtensions=".xlsx,.txt"
+                                        OnStartUpload="()=>IsLoading = true"
+                                        ButtonClass="btn btn-primary"
+                                        UploadUrl="/Tools/UploadAccountingFile"
+                                        ButtonImageUrl="/images/Utilities/Excel.png"
+                                            OnCompleteUpload="OnUploadSelectExcelComplete">
+                            </FileUpload>
+                            </div>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-primary" style="margin-left:5px;">
+                                <img src="/images/Utilities/Excel.png" width="20px" />
+                            </button>
+                        }
+                    }
                 }
                 @if (InnerPermissions.AdditionalData.ContainsKey("ReadTag"))
                 {

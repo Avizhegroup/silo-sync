@@ -80,7 +80,7 @@ public partial class ExitActionDynamic
     public List<ReportColumnGeneric<ExitActionDynamicReportColumnsType>> DataMiningElementColumns;
     public List<ReportColumnGeneric<ExitActionDynamicReportColumnsType>> AddedDataMiningElementColumns = new();
     public List<GetDataMiningElementIdsAndTitlesDto> DataMiningElements = new();
-    public List<GetAllStationsVm> Stations;
+    public List<GetAllStationsDto> Stations;
     public List<TelerikDropDownItem> ChartDatas = new();
     public TelerikDropDownItem ChartKeyValue = new();
     public List<string> GridColumns = new() { "ردیف" };
@@ -140,8 +140,8 @@ public partial class ExitActionDynamic
 
         Warehouses = await FormalCache.GetWarehouses();
 
-        Stations = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-                , new GetAllStationsVmContext())).Value;
+        Stations = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+               , "Station/ReadAll")).Value.List;
 
         SearchWarehouses = Warehouses;
 

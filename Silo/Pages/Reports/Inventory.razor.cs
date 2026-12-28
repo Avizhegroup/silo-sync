@@ -39,6 +39,7 @@ public partial class Inventory
     [Inject] public IMapper Mapper { get; set; }
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public IFormalDataCache FormalCache { get; set; }
+    [Inject] public IExport Exporter { get; set; }
 
     public Modal ModalDetails { get; set; }
     public Modal ModalUploadText { get; set; }
@@ -65,6 +66,21 @@ public partial class Inventory
             .Select(p => p.Title)
             .Distinct()
             .ToList();
+
+        IsLoading = false;
+    }
+
+    public async Task OnExcelBeforeExport(GridBeforeExcelExportEventArgs args, string fileName)
+    {
+        IsLoading = true;
+
+        var dataTable = ExcelExportTools.GetDataTableWithDynamicColumnAndValues(args);
+
+        var stream = DataTableTools.GetExcelFromDataTable(dataTable);
+
+        stream.Seek(0, SeekOrigin.Begin);
+
+        await Exporter.ExportAndDownload(stream, $"{fileName}.xlsx");
 
         IsLoading = false;
     }

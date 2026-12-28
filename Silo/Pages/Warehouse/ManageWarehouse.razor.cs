@@ -31,6 +31,10 @@ public partial class ManageWarehouse
         }
     };
 
+    public Modal ModalWarehouseReportMenu { get; set; }
+    public List<GetAllMenuLinksVm> WarehouseReportParentLinks = new();
+    public int SelectedWarehouseReportParentId { get; set; }
+
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public IFormalDataCache FormalCache { get; set; }
 
@@ -80,20 +84,37 @@ public partial class ManageWarehouse
         int result = (await Api.PostAsync<int>("SSaveWarehouseWithDestinationType",
             new KeyValuePair<string, object>("warehouse", Warehouse))).Value;
 
-        if (Warehouse.Id == 0)
+        if (result == -2)
         {
-            Warehouse.Id = result;
+            Notification.Show("کد انبار تکراری است.", "error");
+
+            return;
         }
-
-        await RefreshWarehousesData();
-
-        await FormalCache.UpdateWarehouses(Warehouses);
-
-        IsDisabled = (Warehouse.IsDefault && result > 0) ? true : false;
 
         if (result > 0)
         {
+            if (Warehouse.Id == 0)
+            {
+                Warehouse.Id = result;
+            }
+            await RefreshWarehousesData();
+
+            await FormalCache.UpdateWarehouses(Warehouses);
+
+            IsDisabled = Warehouse.IsDefault;
+
             Notification.Show(TextResources.APP_StringKeys_Message_Success, "success");
+
+            await LoadWarehouseReportParentLinks();
+
+            if (!WarehouseReportParentLinks.Any())
+            {
+                Notification.Show("هیچ منوی سطح دومی برای انتخاب وجود ندارد.", "error");
+            }
+            else
+            {
+                await ModalWarehouseReportMenu.Open(new());
+            }
         }
         else
         {
@@ -264,5 +285,76 @@ public partial class ManageWarehouse
                 bool.TryParse(value.GetString(), out var result) && result,
             _ => false
         };
+    }
+
+    private async Task<bool> SaveWarehouseReportMenuLink()
+    {
+        return (await Api.PostAsyncByUri<bool>(
+            "wms/ReportFormat",
+            "SSaveWarehouseReportMenuLink",
+            new KeyValuePair<string, object>("warehouseCode", Warehouse.DestinationCode),
+            new KeyValuePair<string, object>("warehouseTitle", Warehouse.DestinationTitle),
+            new KeyValuePair<string, object>("parentId", SelectedWarehouseReportParentId)
+        )).Value;
+    }
+
+    private async Task LoadWarehouseReportParentLinks()
+    {
+        var links = (await Api.PostAsyncByContext<List<GetAllMenuLinksVm>>(
+            "SGetAllMenuLinks",
+            new GetAllMenuLinksVmContext())).Value;
+
+        var allLinks = links ?? new();
+
+        var levelOneLinks = allLinks
+            .Where(x => x.Level == 1)
+            .ToDictionary(x => x.Id, x => x.Title);
+
+        WarehouseReportParentLinks = allLinks
+            .Where(x => x.Level == 2)
+            .Select(x =>
+            {
+                x.DisplayTitle = levelOneLinks.TryGetValue(x.ParentId, out var parentTitle)
+                    ? $"{parentTitle} >> {x.Title}"
+                    : x.Title;
+
+                return x;
+            })
+            .OrderBy(x => x.ParentId)
+            .ThenBy(x => x.Id)
+            .ToList();
+
+        var reportUrl = $"/report/store/{Warehouse.DestinationCode}";
+
+        var existingReportLink = allLinks.FirstOrDefault(x =>
+            x.Level == 3 && x.Url == reportUrl);
+
+        SelectedWarehouseReportParentId =
+            existingReportLink != null &&
+            WarehouseReportParentLinks.Any(x => x.Id == existingReportLink.ParentId)
+                ? existingReportLink.ParentId
+                : 0;
+    }
+
+    public async Task OnConfirmWarehouseReportMenu(MouseEventArgs e)
+    {
+        if (SelectedWarehouseReportParentId == 0)
+        {
+            Notification.Show("لطفاً منوی والد را انتخاب کنید.", "error");
+            return;
+        }
+
+        bool linkResult = await SaveWarehouseReportMenuLink();
+
+        if (linkResult)
+        {
+            await ModalWarehouseReportMenu.Close(new());
+
+            Notification.Show("لینک گزارش موجودی با موفقیت ثبت شد.", "success");
+        }
+        else
+        {
+            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
+        }
     }
 }

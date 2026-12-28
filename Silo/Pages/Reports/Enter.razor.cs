@@ -17,7 +17,7 @@ public partial class Enter
     public List<GetAllProductBrandVm> Brands;
     public List<GetAllProductTypeVm> ProductTypes;
     public List<GetAllActionTypesDto> ActionTypes;
-    public List<GetAllStationsVm> Stations;
+    public List<GetAllStationsDto> Stations;
 
     public ProductCodeModal ProductCodeModal { get; set; }
     public Modal ModalDetails { get; set; }
@@ -52,8 +52,8 @@ public partial class Enter
         ActionTypes = (await Api.SendAsyncObjectByUri<GetAllActionTypesVm>(HttpMethod.Get
                , "ActionType/ReadAll")).Value.List;
 
-        Stations = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-                        , new GetAllStationsVmContext())).Value;
+        Stations = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+              , "Station/ReadAll")).Value.List;
 
         SearchWarehouses = Warehouses;
 

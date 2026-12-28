@@ -13,7 +13,7 @@ public partial class UhfLog
     public List<ReportFilter> Filters = new();
     public List<ReportFilter> ApplyFilters = new();
     public List<UserDropDownableDto> Users;
-    public List<GetAllStationsVm> Station;
+    public List<GetAllStationsDto> Station;
 
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public IMapper Mapper { get; set; }
@@ -32,8 +32,8 @@ public partial class UhfLog
         Users = Mapper.Map<List<ApplicationUser>, List<UserDropDownableDto>>(
                 applicationUsers.Where(p => p.IsActive).ToList());
 
-        Station = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-       , new GetAllStationsVmContext())).Value;
+        Station = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+               , "Station/ReadAll")).Value.List;
 
         InitFilters();
 

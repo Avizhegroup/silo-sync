@@ -23,6 +23,10 @@ public class RagChatRequest
     [JsonPropertyName("key")]
     public string? Key { get; set; }
 
+    /// <summary><c>false</c> = instructions-only chat (no retrieval). Only read by the API when the call creates the conversation.</summary>
+    [JsonPropertyName("useRag")]
+    public bool UseRag { get; set; } = true;
+
     [JsonPropertyName("isFinalAnswer")]
     public bool IsFinalAnswer { get; set; } = false;
 

@@ -27,12 +27,7 @@ public partial class SelectPrintFormat
 
     private async Task LoadPrintFormatsAsync()
     {
-        var path = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-
-        if (ActionTypeId.HasValue)
-        {
-            path = path[..path.LastIndexOf('/')];
-        }
+        var path = NavigationManager.Uri.Replace(NavigationManager.BaseUri, "");
 
         string currentPath = $"-{path.Replace("/", "-")}";
 

@@ -63,6 +63,26 @@ public partial class SelectPrintFormat
         }
     }
 
+    public async Task ShowPrintFormatsAsyncByActionType(MouseEventArgs e, int actionTypeId)
+    {
+        ActionTypeId = actionTypeId;
+
+        await LoadPrintFormatsAsync();
+
+        if (PrintFormats?.Count == 1)
+        {
+            await OnFileNameSelect.InvokeAsync(PrintFormats.First());
+        }
+        else if (PrintFormats?.Count > 1)
+        {
+            await Modal.Open(new());
+        }
+        else
+        {
+            Notification.Show(TextResources.APP_StringKeys_Print_Format_NotFound, "error");
+        }
+    }
+
     public async Task OnSelectClick(GetPrintFormatsByPageTitleDto format)
     {
         await OnFileNameSelect.InvokeAsync(format);

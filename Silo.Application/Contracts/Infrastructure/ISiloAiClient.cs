@@ -19,4 +19,6 @@ public interface ISiloAiClient
     /// On a rejected request the result carries only <see cref="RagChatResponse.StatusCode"/> and, when the API explains it, <see cref="RagChatResponse.ErrorMessage"/>.
     /// </summary>
     Task<RagChatResponse?> SendWithFilesAsync(Guid? conversationId, string message, string databaseResultsJson, RagDocType docType, IReadOnlyList<IFormFile> files, CancellationToken cancellationToken);
+
+    Task<RagChatResponse?> SendFinalAnswerAsync(Guid? conversationId, string originalQuestion, string databaseResultsJson, RagDocType docType, CancellationToken cancellationToken);
 }

@@ -84,7 +84,7 @@ public class SiloAiClient : ISiloAiClient
         return await response.Content.ReadFromJsonAsync<RagChatResponse>(cancellationToken: cancellationToken);
     }
 
-    public async Task<RagChatResponse?> SendWithFilesAsync(Guid? conversationId, string message, RagDocType docType, IReadOnlyList<IFormFile> files, CancellationToken cancellationToken)
+    public async Task<RagChatResponse?> SendWithFilesAsync(Guid? conversationId, string message, string databaseResultsJson, RagDocType docType, IReadOnlyList<IFormFile> files, CancellationToken cancellationToken)
     {
         using MultipartFormDataContent content = new();
 

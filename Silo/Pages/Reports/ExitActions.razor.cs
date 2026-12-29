@@ -9,7 +9,7 @@ namespace Silo.Pages.Reports;
 public partial class ExitActions
 {
     private int FilterCount = 1;
-    private int CurrentActionType = 0;
+    public int CurrentActionType = 0;
     public bool IsLoading = true;
     public string UserId;
     public List<GetAllExitActionVm> Exits;

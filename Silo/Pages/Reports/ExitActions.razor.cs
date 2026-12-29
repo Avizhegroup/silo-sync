@@ -498,7 +498,7 @@ public partial class ExitActions
 
         if (SelectPrintFormatRef is not null)
         {
-            await SelectPrintFormatRef.ShowPrintFormatsAsyncByActionType(new(), CurrentActionType);
+            await SelectPrintFormatRef.ShowPrintFormatsAsyncByActionType(new(), ActionTypes.FirstOrDefault(p => p.Code == CurrentActionType).Id);
         }
     }
 

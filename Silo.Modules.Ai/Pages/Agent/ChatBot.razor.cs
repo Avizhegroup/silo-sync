@@ -343,7 +343,8 @@ public partial class ChatBot : SiloBasePage
                 IsUser = false,
                 Datetime = DateTime.Now,
                 QueryId = sendResult?.Value?.QueryId ?? 0,
-                ReportType = sendResult?.Value?.ReportType
+                ReportType = sendResult?.Value?.ReportType,
+                SearchCommandsResults = sendResult?.Value?.SearchCommandsResults
 
             };
 

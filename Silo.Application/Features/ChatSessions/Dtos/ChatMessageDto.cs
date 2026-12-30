@@ -11,4 +11,5 @@ public class ChatMessageDto
     public int QueryId { get; set; }
     public AiReportCommandType? ReportType { get; set; }
     public List<string> Attachments { get; set; } = new();
+    public List<List<object>>? SearchCommandsResults { get; set; }
 }

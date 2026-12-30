@@ -61,7 +61,6 @@ public class ReportFormatBusiness : ProjectBusiness
     {
         MenuLink newLink = new()
         {
-            Id = apiContext.MenuLinks.Max(p =>p.Id) + 1,
             Level = 3,
             Title = request.Title,
             Url = request.Url.Replace('-','/'),
@@ -297,7 +296,6 @@ public class ReportFormatBusiness : ProjectBusiness
         {
             apiContext.MenuLinks.Add(new MenuLink
             {
-                Id = apiContext.MenuLinks.Max(p => p.Id) + 1,
                 Level = 3,
                 Title = title,
                 Url = url,

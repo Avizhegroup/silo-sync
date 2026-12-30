@@ -26,4 +26,5 @@ public class RagChatRequest
     /// <summary><c>false</c> = instructions-only chat (no retrieval). Only read by the API when the call creates the conversation.</summary>
     [JsonPropertyName("useRag")]
     public bool UseRag { get; set; } = true;
+
 }

@@ -34,6 +34,27 @@ git push -uf origin main
 
 ## Test and Deploy
 
+### PDF report fonts on IIS
+
+Reports are rendered to PDF on the server before the viewer opens. The bundled
+`IRANSansWeb` files are not the `IRANSans(FaNum)` family used by the original
+report designs. Install the licensed regular and bold `IRANSans(FaNum)` TrueType
+fonts for all users on the IIS server. If both `IRANSans` and `IRANSans(FaNum)`
+are installed, configure `Reports:FontsDirectory` to an IIS-readable directory
+containing the licensed FaNum font files, but no plain IRANSans fonts. This
+folder is searched before system fonts; it can be outside the published site.
+For example, set the environment variable `Reports__FontsDirectory` to an
+absolute folder path. Relative paths are resolved from the application's content
+root. Ensure the application-pool identity can read the directory and its files.
+
+The application checks the regular and bold FaNum faces when reporting is
+initialized. An invalid configured directory causes an error; without a
+configured directory, a missing or substituted face is logged as a warning under
+`ReportFonts`. Recycle the application pool after changing fonts or
+configuration, then generate a fresh report and check both the viewer and the
+downloaded PDF. Existing cached reports retain their original PDF. Distribute
+font files only as permitted by their license.
+
 Use the built-in continuous integration in GitLab.
 
 - [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)

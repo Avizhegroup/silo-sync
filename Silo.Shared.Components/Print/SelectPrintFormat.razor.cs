@@ -27,12 +27,7 @@ public partial class SelectPrintFormat
 
     private async Task LoadPrintFormatsAsync()
     {
-        var path = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-
-        if (ActionTypeId.HasValue)
-        {
-            path = path[..path.LastIndexOf('/')];
-        }
+        var path = NavigationManager.Uri.Replace(NavigationManager.BaseUri, "");
 
         string currentPath = $"-{path.Replace("/", "-")}";
 
@@ -49,6 +44,26 @@ public partial class SelectPrintFormat
 
     public async Task ShowPrintFormatsAsync(MouseEventArgs e)
     {
+        if (PrintFormats?.Count == 1)
+        {
+            await OnFileNameSelect.InvokeAsync(PrintFormats.First());
+        }
+        else if (PrintFormats?.Count > 1)
+        {
+            await Modal.Open(new());
+        }
+        else
+        {
+            Notification.Show(TextResources.APP_StringKeys_Print_Format_NotFound, "error");
+        }
+    }
+
+    public async Task ShowPrintFormatsAsyncByActionType(MouseEventArgs e, int actionTypeId)
+    {
+        ActionTypeId = actionTypeId;
+
+        await LoadPrintFormatsAsync();
+
         if (PrintFormats?.Count == 1)
         {
             await OnFileNameSelect.InvokeAsync(PrintFormats.First());

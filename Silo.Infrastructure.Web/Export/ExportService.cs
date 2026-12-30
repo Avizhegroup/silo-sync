@@ -1,10 +1,11 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 namespace Silo.Infrastructure.Web;
 public partial class ExportService(IJSRuntime JSRuntime
-    , ILogger<ExportService> Logger
-    , IConfiguration Configuration) : IExport
+    , IMemoryCache Cache
+    , ILogger<ExportService> Logger) : IExport
 {
     public async Task ExportAndDownload(MemoryStream stream, string fileName)
     {
@@ -39,12 +40,20 @@ public partial class ExportService(IJSRuntime JSRuntime
         await JSRuntime.InvokeVoidAsync("printFileFromStream", streamRef, mimeType);
     }
 
-    public async Task ExportAndDownloadUsingBypass(int reportId)
+    public async Task ShowReport(MemoryStream stream, string title)
     {
-        var url = Configuration["BypassIp"];
+        string key = Guid.NewGuid().ToString("N");
 
-        await JSRuntime.InvokeVoidAsync("window.open"
-            , $"{url}/bypass/print/{reportId}"
-            , "_blank");
+        byte[] content = stream.ToArray();
+
+        Cache.Set(ReportViewEntry.CacheKey(key)
+            , new ReportViewEntry(content, title)
+            , new MemoryCacheEntryOptions
+            {
+                Size = Math.Max(1, content.Length / 1024),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
+            });
+
+        await JSRuntime.InvokeVoidAsync("openLink", $"report/viewer/{key}");
     }
 }

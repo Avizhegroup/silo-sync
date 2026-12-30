@@ -1,10 +1,8 @@
-﻿using System.IO;
-using System.Text.Json;
+﻿using System.Text.Json;
 using Newtonsoft.Json.Linq;
 using AutoMapper;
 using Silo.Shared.Tools;
 using Silo.Shared.Components.Print;
-using Silo.Application;
 
 namespace Silo.Pages.Reports;
 public partial class EnterActions
@@ -36,7 +34,7 @@ public partial class EnterActions
     public MovementActionPrintDto PrintableAction = new();
     public GetActionTruckCrossVm ActionTruckCross = new();
     public List<GetAllProductQcsVm> Qcs;
-    public List<GetAllStationsVm> Stations;
+    public List<GetAllStationsDto> Stations;
     //Action Type = 0 - Update april 2025
     public List<string> DynamicFieldRegisterDataColumns = new();
     public List<string> DynamicFieldForActionTypeDataColumns = new();
@@ -51,6 +49,7 @@ public partial class EnterActions
     [Inject] public IConfiguration Configuration { get; set; }
     [Inject] public Microsoft.AspNetCore.Hosting.IHostingEnvironment Environment { get; set; }
     [Inject] public IExport Export { get; set; }
+    [Inject] public AReport.ReportExporter ReportExporter { get; set; }
     [Inject] public IExport Exporter { get; set; }
     [Inject] public ILogger<EnterActions> Logger { get; set; }
     [Inject] public IMapper Mapper { get; set; }
@@ -85,8 +84,8 @@ public partial class EnterActions
         ActionTypes = (await Api.SendAsyncObjectByUri<GetAllActionTypesVm>(HttpMethod.Get
                , "ActionType/ReadAll")).Value.List;
 
-        Stations = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-                        , new GetAllStationsVmContext())).Value;
+        Stations = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+              , "Station/ReadAll")).Value.List;
 
         SearchWarehouses = Warehouses;
 
@@ -338,18 +337,13 @@ public partial class EnterActions
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-          , "PreparedReport/Create"
-          , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        if (response.Value.Result < 1)
-        {
-            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-            return;
-        }
-
-        await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }
@@ -391,18 +385,13 @@ public partial class EnterActions
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-         , "PreparedReport/Create"
-         , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        if (response.Value.Result < 1)
-        {
-            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-            return;
-        }
-
-        await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Export.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }
@@ -583,24 +572,19 @@ public partial class EnterActions
             var command = new CreatePreparedReportCommand
             {
                 Title = PageTitle,
-                ReportFileName = format.Path,
+                ReportFileName = Path.GetFileNameWithoutExtension(format.Path),
                 Variables = variables,
                 DataSources = dataSources,
                 Images = images
             };
 
-            var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-          , "PreparedReport/Create"
-          , command);
+            using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+                , command.Title
+                , command.DataSources
+                , command.Images
+                , command.Variables);
 
-            if (response.Value.Result < 1)
-            {
-                Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-                return;
-            }
-
-            await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+            await Export.ShowReport(reportPdf, command.Title);
         }
     }
     #endregion
@@ -1050,7 +1034,7 @@ public partial class EnterActions
                     continue;
                 }
 
-                var warehouses = Warehouses.Where(p => p.OperationalType == Enum.Parse<DestinationOperationalType>(warehouseType))
+                var warehouses = Warehouses.Where(p => p.OperationalType == Convert.ToInt32(warehouseType))
                                            .ToList();
 
                 foreach (var warehouse in warehouses)

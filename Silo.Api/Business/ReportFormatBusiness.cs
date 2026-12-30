@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using AutoMapper;
+using DocumentFormat.OpenXml.InkML;
 using Microsoft.EntityFrameworkCore;
 using Silo.Application.Contracts;
 using Silo.Domains.Entities;
@@ -328,4 +329,153 @@ public class ReportFormatBusiness : ProjectBusiness
             });
         }
     }
+
+    public bool SSaveWarehouseReportMenuLink(
+    string warehouseCode,
+    string warehouseTitle,
+    int parentId)
+    {
+        if (warehouseCode.HasNoValue() || parentId <= 0)
+        {
+            return false;
+        }
+
+        var title = $"گزارش موجودی {warehouseTitle}";
+
+        var reportUrl = $"/report/store/{warehouseCode}";
+
+        var permissionUrl = $"_PERMISSION_WAREHOUSE_INV_REPORT_{warehouseCode}_";
+
+        var reportLink = apiContext.MenuLinks.FirstOrDefault(x => x.Url == reportUrl);
+
+        if (reportLink != null)
+        {
+            reportLink.Title = title;
+            reportLink.Level = 3;
+            reportLink.IsShown = true;
+            reportLink.IsDedicated = false;
+            reportLink.ParentId = parentId;
+        }
+        else
+        {
+            apiContext.MenuLinks.Add(new MenuLink
+            {
+                Level = 3,
+                Title = title,
+                Url = reportUrl,
+                ParentId = parentId,
+                IsShown = true,
+                IsDedicated = false
+            });
+        }
+
+        var permissionLink = apiContext.MenuLinks
+            .FirstOrDefault(x => x.Level == 10 &&
+                                 x.ParentId == null &&
+                                 x.Url == permissionUrl);
+
+        if (permissionLink != null)
+        {
+            permissionLink.Title = title;
+            permissionLink.IsShown = true;
+            permissionLink.IsDedicated = false;
+        }
+        else
+        {
+            apiContext.MenuLinks.Add(new MenuLink
+            {
+                Level = 10,
+                Title = title,
+                Url = permissionUrl,
+                ParentId = null,
+                IsShown = true,
+                IsDedicated = false
+            });
+        }
+
+        apiContext.SaveChanges();
+
+        return true;
+    }
+
+
+    public bool SSaveActionTypeMenuLinks(
+        int actionTypeCode,
+        string actionTypeTitle,
+        int actionMenuParentId,
+        int reportMenuParentId)
+    {
+        var menuTitle = $"ثبت عملیات {actionTypeTitle}";
+        var reportTitle = $"گزارش عملیات {actionTypeTitle}";
+
+        var actionMenuUrl = $"/location/place/2/0/{actionTypeCode}";
+        var actionPermissionUrl = $"_PERMISSION_ACTION_TYPE_{actionTypeCode}_";
+
+        var reportMenuUrl = $"/report/exitaction/0/{actionTypeCode}";
+        var reportPermissionUrl = $"_PERMISSION_REPORT_TYPE_{actionTypeCode}_";
+
+        var links = new[]
+        {
+        new MenuLink
+        {
+            Url = actionMenuUrl,
+            Title = menuTitle,
+            ParentId = actionMenuParentId,
+            Level = 3,
+            IsShown = true,
+            IsDedicated = false
+        },
+        new MenuLink
+        {
+            Url = actionPermissionUrl,
+            Title = menuTitle,
+            ParentId = null,
+            Level = 10,
+            IsShown = true,
+            IsDedicated = false
+        },
+        new MenuLink
+        {
+            Url = reportMenuUrl,
+            Title = reportTitle,
+            ParentId = reportMenuParentId,
+            Level = 3,
+            IsShown = true,
+            IsDedicated = false
+        },
+        new MenuLink
+        {
+            Url = reportPermissionUrl,
+            Title = reportTitle,
+            ParentId = null,
+            Level = 10,
+            IsShown = true,
+            IsDedicated = false
+        }
+    };
+
+        foreach (var link in links)
+        {
+            var existingLink = apiContext.MenuLinks
+                .FirstOrDefault(x => x.Url == link.Url);
+
+            if (existingLink == null)
+            {
+                apiContext.MenuLinks.Add(link);
+            }
+            else
+            {
+                existingLink.Title = link.Title;
+                existingLink.ParentId = link.ParentId;
+                existingLink.Level = link.Level;
+                existingLink.IsShown = true;
+                existingLink.IsDedicated = false;
+            }
+        }
+
+        apiContext.SaveChanges();
+
+        return true;
+    }
+
 }

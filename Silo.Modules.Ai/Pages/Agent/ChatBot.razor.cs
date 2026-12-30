@@ -150,7 +150,8 @@ public partial class ChatBot : SiloBasePage
         return mode switch
         {
             RagDocType.Report => "گزارش‌گیری",
-            RagDocType.GeneralChat => "گفتگوی عمومی"
+            RagDocType.GeneralChat => "گفتگوی عمومی",
+            _ => mode.ToString()
         };
     }
 

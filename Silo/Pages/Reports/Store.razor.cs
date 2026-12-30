@@ -30,6 +30,11 @@ public partial class Store
     //Action Type = 0 - Update april 2025
     public List<string> DynamicFieldRegisterDataColumns = new();
 
+    private bool IsWarehouseFixed => !string.IsNullOrWhiteSpace(WarehouseCode);
+
+    [Parameter] public string WarehouseCode { get; set; }
+
+
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public SiloAuthenticationStateProvider AuthStateProvider { get; set; }
     [Inject] public IExcelExport ExcelExporter { get; set; }
@@ -54,6 +59,36 @@ public partial class Store
 
         await InitFilters();
 
+        if (IsWarehouseFixed)
+        {
+            var warehouse = Warehouses.FirstOrDefault(p => p.DestinationCode == WarehouseCode);
+
+            if (warehouse is null)
+            {
+                Notification.Show("انبار مورد نظر یافت نشد.", "error");
+
+                IsLoading = false;
+
+                return;
+            }
+
+            var warehouseFilter = Filters.First(p => p.FieldName == "WarehouseCode");
+
+            warehouseFilter.Value = WarehouseCode;
+
+            warehouseFilter.Values = new() { WarehouseCode };
+
+            warehouseFilter.IsEditable = false;
+
+            warehouseFilter.Items.ForEach(p => p.IsChoosen = p.Value == WarehouseCode);
+
+            ApplyFilters.Add(warehouseFilter);
+
+            await OnSearchClick();
+
+            return;
+        }
+
         IsLoading = false;
     }
 
@@ -61,27 +96,42 @@ public partial class Store
     {
         IsLoading = true;
 
-        var filters = DynamicFilterTools.AggregateFilterValues(ApplyFilters);
+            var filters = DynamicFilterTools.AggregateFilterValues(ApplyFilters);
 
-        if (!filters.Exists(p => p.FieldName.Equals("WarehouseCode")))
-        {
-            Notification.Show(string.Format(TextResources.APP_StringKeys_Validation_Required, TextResources.APP_StringKeys_Warehouse), "error");
-
-            IsLoading = false;
-
-            return;
-        }
-
-        Products = (await Api.PostAsyncByOption<List<GetAllProductInStoreVm>>("SInStoreReport",
-            new JsonSerializerOptions()
+            if (IsWarehouseFixed)
             {
-                NumberHandling = JsonNumberHandling.WriteAsString
-            },
-            new KeyValuePair<string, object>[] { new("reportFilters", filters) })).Value;
+                filters.RemoveAll(p => p.FieldName == "WarehouseCode");
 
-        IsFiltersShown = false;
+                filters.Add(new ReportFilter
+                {
+                    FieldName = "WarehouseCode",
+                    Type = FilterType.Static,
+                    Component = FilterComponent.Modal,
+                    EqualityType = FilterEqualityType.Equals,
+                    Values = new() { WarehouseCode }
+                });
+            }
 
-        IsLoading = false;
+            if (!filters.Exists(p => p.FieldName == "WarehouseCode"))
+            {
+                Notification.Show(string.Format(TextResources.APP_StringKeys_Validation_Required,TextResources.APP_StringKeys_Warehouse), "error");
+
+                return;
+            }
+
+            Products = (await Api.PostAsyncByOption<List<GetAllProductInStoreVm>>(
+                "SInStoreReport",
+                new JsonSerializerOptions
+                {
+                    NumberHandling = JsonNumberHandling.WriteAsString
+                },
+                new KeyValuePair<string, object>[]
+                {
+                new("reportFilters", filters)})).Value;
+
+            IsFiltersShown = false;
+        
+            IsLoading = false;
     }
 
     public async Task OnClickRowDetails(string code, string warehouseCode)
@@ -156,10 +206,27 @@ public partial class Store
         Details = null;
 
         Products = null;
+
+        ApplyFilters.Clear();
+
+        if (IsWarehouseFixed)
+        {
+            var warehouseFilter = Filters.FirstOrDefault(p => p.FieldName == "WarehouseCode");
+
+            if (warehouseFilter is not null)
+            {
+                ApplyFilters.Add(warehouseFilter);
+            }
+        }
     }
 
     public async void OnAddNewFilterClick(List<ReportFilter> filters)
     {
+        if (IsWarehouseFixed)
+        {
+            filters.RemoveAll(p => p.FieldName == "WarehouseCode");
+        }
+
         ApplyFilters.AddRange(filters);
 
         await FiltersModal.Close(new());
@@ -202,10 +269,16 @@ public partial class Store
             Component = FilterComponent.Modal,
             FieldName = "WarehouseCode",
             IsLikeCheckboxShown = false,
+            IsEditable = !IsWarehouseFixed,
+            Value = IsWarehouseFixed ? WarehouseCode : null,
+            Values = IsWarehouseFixed
+               ? new List<string> { WarehouseCode }
+               : new List<string>(),
             Items = Warehouses.Select(p => new ReportDataItem()
             {
                 Label = p.DestinationTitle,
-                Value = p.DestinationCode
+                Value = p.DestinationCode,
+                IsChoosen = IsWarehouseFixed && p.DestinationCode == WarehouseCode
             }).ToList()
         });
 

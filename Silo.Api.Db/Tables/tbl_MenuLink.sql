@@ -1,9 +1,14 @@
-﻿CREATE TABLE [dbo].[tbl_MenuLink](
-	[fld_MenuLinkId] [int] NOT NULL,
-	[fld_MenuLinkTitle] [nvarchar](256) NULL,
-	[fld_MenuLinkParentId] [int] NULL,
-	[fld_MenuLinkLevel] [int] NULL,
-	[fld_MenuLinkUrl] [nvarchar](256) NULL,
-	[fld_MenuLinkShown] [bit] NULL,
-	[fld_MenuLinkIconName] [nvarchar](256) NULL, 
-    [fld_MenuLinkIsUserDedicated] BIT NULL DEFAULT 0);
+﻿CREATE TABLE [dbo].[tbl_MenuLink]
+(
+    [fld_MenuLinkId] INT IDENTITY(1,1) NOT NULL,
+    [fld_MenuLinkTitle] NVARCHAR(256) NULL,
+    [fld_MenuLinkParentId] INT NULL,
+    [fld_MenuLinkLevel] INT NULL,
+    [fld_MenuLinkUrl] NVARCHAR(256) NULL,
+    [fld_MenuLinkShown] BIT NULL,
+    [fld_MenuLinkIconName] NVARCHAR(256) NULL,
+    [fld_MenuLinkIsUserDedicated] BIT NULL DEFAULT 0,
+
+    CONSTRAINT [PK_tbl_MenuLink]
+        PRIMARY KEY ([fld_MenuLinkId])
+);

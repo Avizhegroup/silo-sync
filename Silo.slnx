@@ -45,7 +45,6 @@
   <Folder Name="/src/Presentation/UI/" />
   <Folder Name="/src/Presentation/UI/Web/" />
   <Folder Name="/src/Presentation/UI/Web/Main/">
-    <Project Path="Silo.Ui.Bypass/Silo.Ui.Bypass.csproj" />
     <Project Path="Silo/Silo.csproj" />
   </Folder>
   <Folder Name="/src/Presentation/UI/Web/Main/Modules/">

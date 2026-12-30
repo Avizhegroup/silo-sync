@@ -18,7 +18,5 @@ public interface ISiloAiClient
     /// Sends a message together with file attachments to POST /api/rag/chat/send-with-files.
     /// On a rejected request the result carries only <see cref="RagChatResponse.StatusCode"/> and, when the API explains it, <see cref="RagChatResponse.ErrorMessage"/>.
     /// </summary>
-    Task<RagChatResponse?> SendWithFilesAsync(Guid? conversationId, string message, string databaseResultsJson, RagDocType docType, IReadOnlyList<IFormFile> files, CancellationToken cancellationToken);
-
-    Task<RagChatResponse?> SendFinalAnswerAsync(Guid? conversationId, string originalQuestion, string databaseResultsJson, RagDocType docType, CancellationToken cancellationToken);
+    Task<RagChatResponse?> SendWithFilesAsync(Guid? conversationId, string message, RagDocType docType, IReadOnlyList<IFormFile> files, CancellationToken cancellationToken);
 }

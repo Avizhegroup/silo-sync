@@ -169,75 +169,61 @@ public class SendChatMessageHandler(
 
                 var databaseResultsJson = JsonSerializer.Serialize(data);
 
+                var finalMessage =
+                    $"{request.Message}{Environment.NewLine}{Environment.NewLine}" +
+                    $"<REQUEST_CONTEXT>{Environment.NewLine}" +
+                    $"{databaseResultsJson}{Environment.NewLine}" +
+                    "</REQUEST_CONTEXT>";
+
                 try
                 {
-                    var finalResult = await siloAiClient.SendFinalAnswerAsync(
-                        conversationId,
-                        request.Message,
-                        databaseResultsJson,
-                        request.Mode,
-                        cancellationToken);
+                    var finalResult = await siloAiClient.SendAsync(conversationId, finalMessage, request.Mode, cancellationToken);
 
-                    if (finalResult is not null &&
-                        finalResult.StatusCode is null or HttpStatusCode.OK &&
-                        finalResult.ResponseText.HasValue())
+                    if (finalResult is not null && finalResult.StatusCode is null or HttpStatusCode.OK)
                     {
                         var finalSqlCommands = new List<string>();
+
                         var finalSearchCommands = new List<string>();
-                        var finalConfigCommands = new List<string>();
 
-                        var finalText = AiCommandTools.StripSqlBlocks(
-                            finalResult.ResponseText,
-                            finalSqlCommands);
+                        var finalText = AiCommandTools.StripSqlBlocks(finalResult.ResponseText ?? string.Empty, finalSqlCommands);
 
-                        finalText = AiCommandTools.StripSearchBlocks(
-                            finalText,
-                            finalSearchCommands);
+                        finalText = AiCommandTools.StripSearchBlocks(finalText, finalSearchCommands);
 
                         if (finalText.HasValue())
                         {
                             cleanResponseText = finalText;
 
                             if (finalResult.ConversationId != Guid.Empty)
+                            {
                                 conversationId = finalResult.ConversationId;
+                            }
 
                             finalAnswerGenerated = true;
                         }
 
-                        if (finalResult.PriceUsage.HasValue)
+                        var finalPriceUsage = finalResult.Price?.Toman ?? finalResult.PriceUsage;
+
+                        if (finalPriceUsage.HasValue)
                         {
-                            priceUsage = (priceUsage ?? 0m)
-                                + finalResult.PriceUsage.Value;
+                            priceUsage = (priceUsage ?? 0m) + finalPriceUsage.Value;
                         }
 
                         if (finalResult.TokenUsage is not null)
                         {
-                            tokenUsage.InputTokenCount +=
-                                finalResult.TokenUsage.InputTokenCount;
-
-                            tokenUsage.OutputTokenCount +=
-                                finalResult.TokenUsage.OutputTokenCount;
-
-                            tokenUsage.CachedInputTokenCount +=
-                                finalResult.TokenUsage.CachedInputTokenCount;
-
-                            tokenUsage.TotalTokenCount +=
-                                finalResult.TokenUsage.TotalTokenCount;
+                            tokenUsage.InputTokenCount += finalResult.TokenUsage.InputTokenCount;
+                            tokenUsage.OutputTokenCount += finalResult.TokenUsage.OutputTokenCount;
+                            tokenUsage.CachedInputTokenCount += finalResult.TokenUsage.CachedInputTokenCount;
+                            tokenUsage.TotalTokenCount += finalResult.TokenUsage.TotalTokenCount;
                         }
                     }
                     else
                     {
-                        logger.LogWarning(
-                            "Silo AI final-answer generation returned no usable response for user {UserId}",
-                            request.UserId);
+                        logger.LogWarning("Silo AI final-answer generation returned no usable response for user {UserId}", request.UserId);
                     }
                 }
                 catch (Exception ex)
                 {
-                    logger.LogWarning(
-                        ex,
-                        "Silo AI final-answer generation failed after Search execution for user {UserId}",
-                        request.UserId);
+                    logger.LogWarning(ex, "Silo AI final-answer generation failed after Search execution for user {UserId}", request.UserId);
                 }
 
                 if (data.Count == 0 && !finalAnswerGenerated)
@@ -249,16 +235,14 @@ public class SendChatMessageHandler(
             }
             catch (Exception ex)
             {
-                logger.LogWarning(
-                    ex,
-                    "Failed to execute Search command for user {UserId}",
-                    request.UserId);
+                logger.LogWarning(ex, "Failed to execute Search command for user {UserId}", request.UserId);
 
                 cleanResponseText = cleanResponseText.HasNoValue()
                     ? "اجرای جستجو با خطا مواجه شد."
                     : $"{cleanResponseText}\n\nاجرای جستجو با خطا مواجه شد.";
             }
         }
+
 
         state.ConversationId = conversationId;
 
@@ -286,7 +270,7 @@ public class SendChatMessageHandler(
             {
                 UserId = request.UserId,
                 SessionData = updatedJson,
-                TokenUsage = JsonSerializer.Serialize(result.TokenUsage ?? new ChatTokenUsageDto()),
+                TokenUsage = JsonSerializer.Serialize(tokenUsage),
                 PriceUsage = priceUsage,
                 Mode = (int)request.Mode,
                 CreatedDate = DateTime.Now,
@@ -303,7 +287,7 @@ public class SendChatMessageHandler(
         {
             existingSession.SessionData = updatedJson;
 
-            if (result.TokenUsage is not null)
+            if (tokenUsage.TotalTokenCount > 0)
             {
                 ChatTokenUsageDto usage;
 
@@ -318,10 +302,10 @@ public class SendChatMessageHandler(
                             ?? new ChatTokenUsageDto();
                 }
 
-                usage.InputTokenCount += result.TokenUsage.InputTokenCount;
-                usage.OutputTokenCount += result.TokenUsage.OutputTokenCount;
-                usage.CachedInputTokenCount += result.TokenUsage.CachedInputTokenCount;
-                usage.TotalTokenCount += result.TokenUsage.TotalTokenCount;
+                usage.InputTokenCount += tokenUsage.InputTokenCount;
+                usage.OutputTokenCount += tokenUsage.OutputTokenCount;
+                usage.CachedInputTokenCount += tokenUsage.CachedInputTokenCount;
+                usage.TotalTokenCount += tokenUsage.TotalTokenCount;
 
                 existingSession.TokenUsage = JsonSerializer.Serialize(usage);
             }

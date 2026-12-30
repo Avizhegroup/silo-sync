@@ -27,9 +27,4 @@ public class RagChatRequest
     [JsonPropertyName("useRag")]
     public bool UseRag { get; set; } = true;
 
-    [JsonPropertyName("isFinalAnswer")]
-    public bool IsFinalAnswer { get; set; } = false;
-
-    [JsonPropertyName("databaseResultsJson")]
-    public string? DatabaseResultsJson { get; set; }
 }

@@ -150,7 +150,8 @@ public partial class ChatBot : SiloBasePage
         return mode switch
         {
             RagDocType.Report => "گزارش‌گیری",
-            RagDocType.GeneralChat => "گفتگوی عمومی"
+            RagDocType.GeneralChat => "گفتگوی عمومی",
+            _ => mode.ToString()
         };
     }
 
@@ -342,7 +343,8 @@ public partial class ChatBot : SiloBasePage
                 IsUser = false,
                 Datetime = DateTime.Now,
                 QueryId = sendResult?.Value?.QueryId ?? 0,
-                ReportType = sendResult?.Value?.ReportType
+                ReportType = sendResult?.Value?.ReportType,
+                SearchCommandsResults = sendResult?.Value?.SearchCommandsResults
 
             };
 

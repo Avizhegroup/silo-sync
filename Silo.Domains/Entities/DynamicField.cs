@@ -79,4 +79,8 @@ public class DynamicField
 
     [Column("fld_DynamicFieldIsReadOnly")]
     public bool? IsReadOnly { get; set; }
+
+    [Column("fld_DynamicFieldProductType")]
+    public string? ProductType { get; set; }
+    public ProductType? ProductTypeEntity { get; set; }
 }

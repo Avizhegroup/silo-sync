@@ -20,7 +20,7 @@ public partial class ApiSync
     public ProductCodesDto ProductCodes = new();
     public List<GetAllActionTypesDto> ActionTypes;
     public string CompanyName;
-    public List<GetAllStationsVm> Stations;
+    public List<GetAllStationsDto> Stations;
 
     public ProductCodeModal ProductCodeModal { get; set; }
     public Modal ModalDetails { get; set; }
@@ -29,6 +29,7 @@ public partial class ApiSync
 
     [Inject] public RfidConnectApi Api { get; set; }
     [Inject] public IExport Exporter { get; set; }
+    [Inject] public AReport.ReportExporter ReportExporter { get; set; }
     [Inject] public IHostingEnvironment Environment { get; set; }
     [Inject] public IConfiguration Configuration { get; set; }
     [Inject] public IFormalDataCache FormalCache { get; set; }
@@ -46,8 +47,8 @@ public partial class ApiSync
         ActionTypes = (await Api.SendAsyncObjectByUri<GetAllActionTypesVm>(HttpMethod.Get
        , "ActionType/ReadAll")).Value.List;
 
-        Stations = (await Api.PostAsyncByContext<List<GetAllStationsVm>>("SGetAllStations"
-                , new GetAllStationsVmContext())).Value;
+        Stations = (await Api.SendAsyncObjectByUri<GetAllStationsVm>(HttpMethod.Get
+               , "Station/ReadAll")).Value.List;
 
         IsLoading = false;
     }
@@ -201,7 +202,7 @@ public partial class ApiSync
                 continue;
             }
 
-            var warehouses = Warehouses.Where(p => p.OperationalType == Enum.Parse<DestinationOperationalType>(warehouseType))
+            var warehouses = Warehouses.Where(p => p.OperationalType ==Convert.ToInt32( warehouseType))
                                        .ToList();
 
             foreach (var warehouse in warehouses)
@@ -275,18 +276,13 @@ public partial class ApiSync
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-         , "PreparedReport/Create"
-         , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        if (response.Value.Result < 1)
-        {
-            Notification.Show(TextResources.APP_StringKeys_Alert_Fail, "error");
-
-            return;
-        }
-
-        await Exporter.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Exporter.ShowReport(reportPdf, command.Title);
 
         IsLoading = false;
     }

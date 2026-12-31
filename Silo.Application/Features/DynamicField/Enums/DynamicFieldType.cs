@@ -7,5 +7,7 @@ public enum DynamicFieldType
     OperationInfo,
     TruckCrossPresent,
     TruckCrossEnter,
-    TruckCrossExit
+    TruckCrossExit,
+    ProductSerialInfo
+
 }

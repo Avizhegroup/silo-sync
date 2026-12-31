@@ -8,6 +8,7 @@ using Silo.Components.DynamicField;
 using Silo.Shared.Components;
 using Silo.Shared.Components.Modals;
 using Silo.Shared.Components.Print;
+using Telerik.SvgIcons;
 
 namespace Silo.Modules.Product.Pages;
 
@@ -44,6 +45,7 @@ public partial class PrintManagement
     [Inject] public IFormalDataCache FormalCache { get; set; }
     [Inject] public IHostingEnvironment Environment { get; set; }
     [Inject] public IExport Export { get; set; }
+    [Inject] public AReport.ReportExporter ReportExporter { get; set; }
     [Inject] public IConfiguration Configuration { get; set; }
 
     [Parameter] public int? ActionTypeId { get; set; }
@@ -216,11 +218,13 @@ public partial class PrintManagement
             Images = images
         };
 
-        var response = await Api.SendAsyncObjectByUri<CreatePreparedReportVm>(HttpMethod.Post
-         , "PreparedReport/Create"
-         , command);
+        using MemoryStream reportPdf = await ReportExporter.DownloadPdf(command.ReportFileName
+            , command.Title
+            , command.DataSources
+            , command.Images
+            , command.Variables);
 
-        await Export.ExportAndDownloadUsingBypass(response.Value.Result);
+        await Export.ShowReport(reportPdf, command.Title);
     }
 
     public async Task OnEditSerialClick(GetPrintsByPrintActionIdDto print)
@@ -238,7 +242,8 @@ public partial class PrintManagement
             IsRequired = f.IsRequired,
             ValueOptions = f.ValueOptions,
             IsReadOnly = f.IsReadOnly,
-            Order = f.Order
+            Order = f.Order,
+            FieldType = f.FieldType,
         }).ToList();
 
         await ModalPrintRow.Open(new());
@@ -514,7 +519,9 @@ public partial class PrintManagement
             return;
         }
 
-        DynamicFieldDtos = fields.OrderBy(f => f.Id).Select(f => new DynamicFieldWithValueDto
+        var productSerialFields = fields.Where(x => x.FieldType == DynamicFieldType.ProductSerialInfo).ToList();
+
+        DynamicFieldDtos = productSerialFields.OrderBy(f => f.Id).Select(f => new DynamicFieldWithValueDto
         {
             Title = f.Title,
             Value = string.Empty,
@@ -525,6 +532,7 @@ public partial class PrintManagement
                 ? f.ValueOptions.Split('|').ToList()
                 : new(),
             IsReadOnly = f.IsReadOnly ?? false,
+            FieldType = f.FieldType
         }).ToList();
     }
 

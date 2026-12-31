@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace Silo.Application.Features;
 public class GetAllMenuLinksVm
@@ -11,6 +11,7 @@ public class GetAllMenuLinksVm
     public string IconName { get; set; }
     public bool IsShown { get; set; }
     public bool IsDedicated { get; set; } = false;
+    public string DisplayTitle { get; set; }
 }
 
 [JsonSerializable(typeof(ApiResponse<List<GetAllMenuLinksVm>>))]

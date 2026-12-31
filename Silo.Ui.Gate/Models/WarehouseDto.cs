@@ -11,19 +11,10 @@ namespace Silo.Ui.Gate
         public int Id { get; set; }
         public string DestinationCode { get; set; }
         public string DestinationTitle { get; set; }
-        public DestinationOperationalType OperationalType { get; set; }
+        public int OperationalType { get; set; }
         public DestinationInventoryType InventoryType { get; set; }
         public bool IsDefault { get; set; }
         public bool IsActive { get; set; }
-    }
-    public enum DestinationOperationalType
-    {
-        NotSpecified = -1,
-        Production = 1,
-        Product = 2,
-        Material = 4,
-        Waste = 5,
-        Loading = 3
     }
 
     public enum DestinationInventoryType

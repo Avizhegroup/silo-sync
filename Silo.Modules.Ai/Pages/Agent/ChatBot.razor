@@ -20,15 +20,15 @@
                                        Title="@(isSidebarExpanded ? "بستن تاریخچه" : "نمایش تاریخچه")" />
 
                         <div class="chat-header-center">
-                            <h3 class="chat-header">
-                                دستیار هوشمند سیلو
+                            <span class="chat-brand-icon" aria-hidden="true">
                                 <MaterialIcon Class="chat-header-icon" IconName="@MaterialIconsHelper.NetworkIntelligence" />
-                            </h3>
+                            </span>
+                            <h3 class="chat-header">دستیار هوشمند سیلو</h3>
                             @if (ActiveMode is not null)
                             {
                                 <div class="chat-mode-info">
                                     <MaterialIcon Class="chat-mode-icon" IconName="@GetModeIcon(ActiveMode.Value)" />
-                                    <span>حالت: @GetModeFriendlyName(ActiveMode.Value)</span>
+                                    <span>@GetModeFriendlyName(ActiveMode.Value)</span>
                                 </div>
                             }
                         </div>
@@ -83,8 +83,10 @@
                                     </div>
                                     @if (!message.IsUser)
                                     {
-                                        <button class="btn-copy-message"
+                                        <button type="button"
+                                                class="btn-copy-message"
                                                 title="کپی متن"
+                                                aria-label="کپی متن"
                                                 @onclick="@(() => CopyMessageToClipboard(message.Text))"
                                                 @onclick:stopPropagation="true">
                                             <MaterialIcon IconName="@MaterialIconsHelper.ContentCopy" />
@@ -125,11 +127,14 @@
                                       @onkeydown="HandleKeyPress"
                                       class="form-control chat-input"
                                       placeholder="تایپ کنید..."
+                                      aria-label="تایپ کنید..."
                                       disabled="@IsLoading"
-                                      rows="3">
+                                      rows="1">
                             </textarea>
-                            <button @onclick="OnSendClick"
+                            <button type="button" @onclick="OnSendClick"
                                     class="btn btn-primary send-button"
+                                    title="ارسال"
+                                    aria-label="ارسال"
                                     disabled="@(IsLoading || currentMessage.HasNoValue())">
                                 <MaterialIcon IconName="@MaterialIconsHelper.Send" />
                             </button>
@@ -147,9 +152,15 @@
 
     <div class="chat-history-sidebar @(isSidebarExpanded ? "expanded" : "collapsed")">
         <div class="sidebar-header">
-            <div class="d-flex align-items-center gap-2 mb-2">
-                <MaterialIcon IconName="@MaterialIconsHelper.History" />
-                <span class="fw-semibold">تاریخچه گفتگوها</span>
+            <div class="sidebar-heading">
+                <div class="d-flex align-items-center gap-2">
+                    <MaterialIcon IconName="@MaterialIconsHelper.History" />
+                    <span class="fw-semibold">تاریخچه گفتگوها</span>
+                </div>
+                <TelerikButton OnClick="@ToggleSidebar"
+                               Icon="@SvgIcon.ChevronRight"
+                               FillMode="@ThemeConstants.Button.FillMode.Flat"
+                               Title="بستن تاریخچه" />
             </div>
             <TelerikButton OnClick="StartNewChat"
                            Icon="@SvgIcon.Plus"
@@ -172,10 +183,11 @@
                             <div class="history-item-header">
                                 <MaterialIcon IconName="@MaterialIconsHelper.Chat" />
                                 <span class="history-item-title">@historyItem.Title</span>
-                                <button class="delete-btn"
+                                <button type="button" class="delete-btn"
                                         @onclick="@(() => DeleteHistory(historyItem))"
                                         @onclick:stopPropagation="true"
-                                        title="حذف چت">
+                                        title="حذف چت"
+                                        aria-label="حذف چت">
                                     <MaterialIcon IconName="@MaterialIconsHelper.Delete" />
                                 </button>
                             </div>

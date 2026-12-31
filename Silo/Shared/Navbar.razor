@@ -140,7 +140,8 @@
                                         @foreach (var link in category.Children)
                                         {
                                             <span @oncontextmenu:preventDefault="true"
-                                                  @oncontextmenu="async (e) => await OnNavLinkRightClick(link, e)">
+                                                  @oncontextmenu="async (e) => await OnNavLinkRightClick(link, e)"
+                                                  title="برای دیدن گزینه ها راست کلیک کنید">
                                                 <NavLink class="menu-nav-link"
                                                          href="@link.Url"
                                                          @onclick="async () => await OnNavLinkClick(link.Url)"

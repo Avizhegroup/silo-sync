@@ -32,9 +32,10 @@ else
                             @foreach (var qa in QuickAccessLinks)
                             {
                                 <a href="@qa.Url"
-                                class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
-                                @oncontextmenu:preventDefault="true"
-                                @oncontextmenu="async (e) => await OnQuickAccessRightClick(qa, e)">
+                                   class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+                                   @oncontextmenu:preventDefault="true"
+                                   @oncontextmenu="async (e) => await OnQuickAccessRightClick(qa, e)"
+                                   title="برای دیدن گزینه ها راست کلیک کنید">
                                     @if (qa.IconName.HasValue())
                                     {
                                         <MaterialIcon IconName="@qa.IconName" />

@@ -894,5 +894,44 @@
     .gallery-pagination-info {
         color: #bdc1c6 !important;
     }
+}
+
+[data-bs-theme="dark"] {
+    .chat-layout {
+        --chat-canvas: #151927;
+        --chat-surface: #202638;
+        --chat-conversation: #191f2e;
+        --chat-border: #394258;
+        --chat-text: #edf0f7;
+        --chat-muted: #b6c0d0;
+        --chat-accent: #acbaff;
+        --chat-accent-soft: #303b61;
+        --chat-user: #374b96;
+        --chat-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+
+        &, .chat-main-container, .chat-container { background-color: var(--chat-canvas) !important; }
+        .chat-card, .chat-card .card-header, .chat-card .card-footer, .chat-history-sidebar, .chat-history-sidebar .sidebar-header {
+            background-color: var(--chat-surface) !important;
+            border-color: var(--chat-border) !important;
+        }
+        .chat-card .card-body, .chat-messages { background-color: var(--chat-conversation) !important; }
+        .chat-messages { border: 0 !important; border-radius: 0; }
+        .chat-header { color: var(--chat-text) !important; }
+        .bot-message .message-content { background-color: var(--chat-surface) !important; border-color: var(--chat-border) !important; color: var(--chat-text) !important; }
+        .user-message .message-content { background-color: var(--chat-user) !important; border-color: transparent !important; color: #fff !important; }
+        .bot-message .message-sender { color: var(--chat-accent) !important; }
+        .user-message .message-sender { color: #fff !important; }
+        .message-time { color: var(--chat-muted) !important; }
+        .chat-input { color: var(--chat-text); }
+        .bot-message .message-text code { color: var(--chat-accent); background-color: var(--chat-accent-soft); }
+        .bot-message .message-text pre { background-color: var(--chat-conversation); border-color: var(--chat-border); }
+        .bot-message .message-text pre code { background-color: transparent; color: var(--chat-text); }
+        .chat-history-sidebar .history-item { background-color: var(--chat-surface) !important; border-color: var(--chat-border) !important; }
+        .chat-history-sidebar .history-item:hover, .chat-history-sidebar .history-item.active { background-color: var(--chat-accent-soft) !important; border-color: var(--chat-accent) !important; }
+        .chat-history-sidebar .history-item span { color: var(--chat-text) !important; }
+        .chat-history-sidebar .history-item .history-item-date { color: var(--chat-muted) !important; }
+        .send-button { background: var(--chat-accent); color: #19213b; }
+        .send-button:hover:not(:disabled) { background: #c4ceff; }
+    }
 
 }

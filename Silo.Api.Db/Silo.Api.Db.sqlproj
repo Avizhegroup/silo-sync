@@ -186,6 +186,8 @@
     <Build Include="Tables\tbl_TransferProductCountLog.sql" />
     <Build Include="Tables\tbl_UserTokens.sql" />
     <Build Include="Tables\tbl_ChatSessions.sql" />
+    <Build Include="Tables\tbl_AiWorkflows.sql" />
+    <Build Include="Tables\tbl_AiWorkflowRuns.sql" />
     <Build Include="Tables\tbl_PrintFormats.sql" />
     <Build Include="Tables\tbl_TablesChangeLog.sql" />
     <Build Include="Tables\tbl_WarehouseCorridor.sql" />

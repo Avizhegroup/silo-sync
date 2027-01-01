@@ -1,0 +1,173 @@
+﻿@page "/ai/workflows"
+@namespace Silo.Modules.Ai.Pages.Workflows
+@using Silo.Identity.Client
+@using Silo.Shared.Components
+@inherits SiloBasePage
+
+<PageTitle>@PageTitle</PageTitle>
+
+<div class="page-ai-workflows">
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+            <TelerikDropDownList Data="@Workflows" TItem="GetAllAiWorkflowsDto" TValue="int"
+                                 Value="@WorkflowId" ValueChanged="@((int id) => OnWorkflowValueChanged(id))"
+                                 TextField="@nameof(GetAllAiWorkflowsDto.Name)" ValueField="@nameof(GetAllAiWorkflowsDto.Id)"
+                                 DefaultText="@TextResources.APP_StringKeys_AiWorkflow_Select" Width="220px" />
+            <TelerikTextBox Value="@Name" ValueChanged="@((string value) => OnNameValueChanged(value))"
+                            Placeholder="@TextResources.APP_StringKeys_AiWorkflow_Name" Width="220px" />
+            <TelerikButton OnClick="@OnNewClick" Icon="@SvgIcon.Plus">@TextResources.APP_StringKeys_AiWorkflow_New</TelerikButton>
+            <TelerikButton OnClick="@OnSaveClick" Icon="@SvgIcon.Save"
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">@TextResources.APP_StringKeys_Save</TelerikButton>
+            <TelerikButton OnClick="@OnDeleteClick" Icon="@SvgIcon.Trash" Enabled="@(WorkflowId > 0)"
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Error" Title="@TextResources.APP_StringKeys_Message_Delete" />
+            <TelerikButton OnClick="@(() => AddNode(WorkflowNodeType.Agent))">@TextResources.APP_StringKeys_AiWorkflow_AddAgent</TelerikButton>
+            <TelerikButton OnClick="@(() => AddNode(WorkflowNodeType.Condition))">@TextResources.APP_StringKeys_AiWorkflow_AddCondition</TelerikButton>
+            <TelerikButton OnClick="@(() => AddNode(WorkflowNodeType.Output))">@TextResources.APP_StringKeys_AiWorkflow_AddOutput</TelerikButton>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-9">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body p-2">
+                    <div class="workflow-canvas" dir="ltr">
+                        <svg width="1600" height="900" @onpointermove="OnCanvasPointerMove"
+                             @onpointerup="OnCanvasPointerUp" @onpointerleave="OnCanvasPointerUp">
+                            @foreach (var edge in Definition.Edges)
+                            {
+                                <path class="workflow-edge @edge.Branch" d="@GetEdgePath(edge)" />
+                            }
+                            @foreach (var node in Definition.Nodes)
+                            {
+                                <g @key="node.Id" transform="@GetTransform(node)">
+                                    <rect class="workflow-node @node.Type.ToString().ToLowerInvariant() @(node == Selected ? "selected" : "")"
+                                          width="@NodeWidth" height="@NodeHeight" rx="8" />
+                                    <foreignObject width="@NodeWidth" height="@NodeHeight">
+                                        <div class="workflow-node-body" dir="auto"
+                                             @onpointerdown="@(e => OnNodePointerDown(e, node))">
+                                            <strong>@node.Title</strong>
+                                            <small>@GetTypeName(node.Type)</small>
+                                        </div>
+                                    </foreignObject>
+                                    @if (node.Type != WorkflowNodeType.Start)
+                                    {
+                                        <circle class="workflow-port" cx="@(NodeWidth / 2)" cy="0" r="8"
+                                                @onclick="@(() => OnTargetClick(node))" />
+                                    }
+                                    @foreach (var port in GetOutputPorts(node))
+                                    {
+                                        <circle class="workflow-port @port.Branch @(PendingSource == node && PendingBranch == port.Branch ? "pending" : "")"
+                                                cx="@port.X" cy="@NodeHeight" r="8" @onclick="@(() => OnSourceClick(node, port.Branch))">
+                                            <title>@GetBranchName(port.Branch)</title>
+                                        </circle>
+                                    }
+                                </g>
+                            }
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-transparent fw-semibold">@TextResources.APP_StringKeys_AiWorkflow_Properties</div>
+                <div class="card-body d-flex flex-column gap-2">
+                    @if (Selected is null)
+                    {
+                        <span class="text-muted">@TextResources.APP_StringKeys_AiWorkflow_SelectStep</span>
+                    }
+                    else
+                    {
+                        <label class="mb-0">@TextResources.APP_StringKeys_AiWorkflow_StepTitle</label>
+                        <TelerikTextBox @bind-Value="Selected.Title" MaxLength="100" />
+
+                        @if (Selected.Type is WorkflowNodeType.Agent or WorkflowNodeType.Condition)
+                        {
+                            <label class="mb-0">@(Selected.Type == WorkflowNodeType.Agent ? TextResources.APP_StringKeys_AiWorkflow_Instructions : TextResources.APP_StringKeys_AiWorkflow_Contains)</label>
+                            <TelerikTextArea @bind-Value="Selected.Config" Rows="5" MaxLength="@WorkflowDefinitionValidator.MaxTextLength" />
+                        }
+
+                        @foreach (var port in GetOutputPorts(Selected))
+                        {
+                            <label class="mb-0">@TextResources.APP_StringKeys_AiWorkflow_Next @GetBranchName(port.Branch)</label>
+                            <TelerikDropDownList Data="@GetTargets(Selected)" TItem="WorkflowNodeDto" TValue="string"
+                                                 Value="@GetTargetId(Selected, port.Branch)"
+                                                 ValueChanged="@((string id) => Connect(Selected, port.Branch, id))"
+                                                 TextField="@nameof(WorkflowNodeDto.Title)" ValueField="@nameof(WorkflowNodeDto.Id)"
+                                                 DefaultText="-" />
+                        }
+
+                        <TelerikButton OnClick="@OnDisconnectClick">@TextResources.APP_StringKeys_AiWorkflow_Disconnect</TelerikButton>
+                        @if (Selected.Type != WorkflowNodeType.Start)
+                        {
+                            <TelerikButton OnClick="@OnRemoveNodeClick" ThemeColor="@ThemeConstants.Button.ThemeColor.Error">
+                                @TextResources.APP_StringKeys_AiWorkflow_RemoveStep
+                            </TelerikButton>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body d-flex flex-column gap-2">
+            <label class="mb-0">@TextResources.APP_StringKeys_AiWorkflow_Input</label>
+            <TelerikTextArea @bind-Value="Input" Rows="3" MaxLength="@WorkflowDefinitionValidator.MaxTextLength" />
+            <div class="d-flex align-items-center gap-2">
+                <TelerikButton OnClick="@OnRunClick" Icon="@SvgIcon.Play" Enabled="@(WorkflowId > 0 && !IsDirty)"
+                               ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">@TextResources.APP_StringKeys_AiWorkflow_Run</TelerikButton>
+                @if (WorkflowId == 0 || IsDirty)
+                {
+                    <span class="text-muted">@TextResources.APP_StringKeys_AiWorkflow_SaveFirst</span>
+                }
+            </div>
+            @if (RunResult is not null)
+            {
+                @if (RunResult.IsSuccess)
+                {
+                    <div class="fw-semibold">@TextResources.APP_StringKeys_AiWorkflow_Result</div>
+                    <div class="workflow-text" dir="auto">@RunResult.Output</div>
+                }
+                else
+                {
+                    <div class="text-danger">@RunResult.Error</div>
+                }
+
+                @if (RunResult.Steps.Any())
+                {
+                    <div class="fw-semibold">@TextResources.APP_StringKeys_AiWorkflow_Steps</div>
+                    @foreach (var step in RunResult.Steps)
+                    {
+                        <details>
+                            <summary>@step.Title</summary>
+                            <div class="workflow-text" dir="auto">@step.Text</div>
+                        </details>
+                    }
+                }
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-transparent fw-semibold">@TextResources.APP_StringKeys_AiWorkflow_History</div>
+        <div class="card-body p-0">
+            <TelerikGrid Data="@Runs" Pageable="true" PageSize="10" Sortable="true">
+                <GridColumns>
+                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.CreatedDate)" Title="@TextResources.APP_StringKeys_AiWorkflow_History"
+                                DisplayFormat="{0:yyyy/MM/dd HH:mm}" Width="180px" />
+                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.Input)" Title="@TextResources.APP_StringKeys_AiWorkflow_Input" />
+                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.Output)" Title="@TextResources.APP_StringKeys_AiWorkflow_Result" />
+                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.IsSuccess)" Title="@TextResources.APP_StringKeys_AiWorkflow_Succeeded" Width="100px" />
+                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.TotalTokenCount)" Title="@TextResources.APP_StringKeys_AiWorkflow_Tokens" Width="110px" />
+                </GridColumns>
+            </TelerikGrid>
+        </div>
+    </div>
+</div>
+
+<TelerikLoaderContainer Visible="IsLoading"
+                        LoaderPosition="@LoaderPosition.End"
+                        LoaderType="LoaderType.InfiniteSpinner"
+                        Text="@TextResources.APP_StringKeys_Loading" />

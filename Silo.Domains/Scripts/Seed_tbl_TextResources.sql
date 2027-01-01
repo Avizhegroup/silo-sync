@@ -3015,3 +3015,75 @@ IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP
 IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_Variety_ProductCode')
     INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_Variety_ProductCode', N'تنوع کدکالا');
 
+
+-- AI workflow designer
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Title')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Title', N'طراح گردش کار هوشمند');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Name')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Name', N'نام گردش کار');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_New')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_New', N'گردش کار جدید');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Select')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Select', N'انتخاب گردش کار');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_AddAgent')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_AddAgent', N'افزودن مرحله هوش مصنوعی');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_AddCondition')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_AddCondition', N'افزودن شرط');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_AddOutput')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_AddOutput', N'افزودن خروجی');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Start')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Start', N'شروع');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Agent')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Agent', N'مرحله هوش مصنوعی');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Condition')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Condition', N'شرط');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Output')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Output', N'خروجی');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Properties')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Properties', N'تنظیمات مرحله');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_StepTitle')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_StepTitle', N'عنوان مرحله');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Instructions')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Instructions', N'دستورالعمل');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Contains')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Contains', N'اگر متن شامل این عبارت بود');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Next')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Next', N'مرحله بعد');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Yes')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Yes', N'بله');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_No')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_No', N'خیر');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Disconnect')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Disconnect', N'حذف اتصال‌ها');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_RemoveStep')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_RemoveStep', N'حذف مرحله');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Input')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Input', N'ورودی');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Run')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Run', N'اجرا');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Result')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Result', N'نتیجه');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Steps')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Steps', N'مراحل اجرا');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_History')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_History', N'تاریخچه اجرا');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Succeeded')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Succeeded', N'موفق');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Tokens')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Tokens', N'توکن');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_SelectStep')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_SelectStep', N'برای تنظیم، یک مرحله را انتخاب کنید');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Invalid')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Invalid', N'ساختار گردش کار معتبر نیست');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_Disconnected')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_Disconnected', N'همه مراحل باید متصل باشند');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_ConfigRequired')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_ConfigRequired', N'دستورالعمل یا عبارت شرط را وارد کنید');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_NameRequired')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_NameRequired', N'نام گردش کار را وارد کنید');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_InputRequired')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_InputRequired', N'ورودی را وارد کنید (حداکثر ۴۰۰۰ نویسه)');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_NoCredit')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_NoCredit', N'اعتبار استفاده از دستیار هوشمند به پایان رسیده است');
+IF NOT EXISTS (SELECT 1 FROM tbl_TextResources WHERE fld_TextResourceKey = N'APP_StringKeys_AiWorkflow_SaveFirst')
+    INSERT INTO tbl_TextResources (fld_TextResourceKey, fld_TextResourceValue) VALUES (N'APP_StringKeys_AiWorkflow_SaveFirst', N'برای اجرا ابتدا ذخیره کنید');

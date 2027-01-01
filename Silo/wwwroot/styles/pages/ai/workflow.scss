@@ -1,0 +1,65 @@
+.page-ai-workflows {
+    padding: 1.25rem;
+
+    .workflow-canvas {
+        height: 32rem;
+        overflow: auto;
+        background-color: $surface-sidebar;
+        border: 1px solid $border-color;
+        border-radius: 12px;
+        user-select: none;
+    }
+
+    .workflow-node {
+        fill: $surface-card;
+        stroke: $border-color-legacy;
+        stroke-width: 2;
+
+        &.start { stroke: $color-green; }
+        &.agent { stroke: $action-primary-bg; }
+        &.condition { stroke: $color-orange; }
+        &.output { stroke: $color-purple; }
+        &.selected { fill: $pill-version-bg; }
+    }
+
+    .workflow-node-body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        padding: 0 .5rem;
+        overflow: hidden;
+        white-space: nowrap;
+        color: $text-primary;
+        cursor: move;
+        touch-action: none;
+
+        small { color: $text-secondary; }
+    }
+
+    .workflow-edge {
+        fill: none;
+        stroke: $color-grey-600;
+        stroke-width: 2;
+
+        &.yes { stroke: $color-green; }
+        &.no { stroke: $color-red; }
+    }
+
+    .workflow-port {
+        fill: $surface-card;
+        stroke: $color-grey-600;
+        stroke-width: 2;
+        cursor: crosshair;
+
+        &.yes { stroke: $color-green; }
+        &.no { stroke: $color-red; }
+        &.pending { fill: $action-active-bg; }
+    }
+
+    .workflow-text {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+}

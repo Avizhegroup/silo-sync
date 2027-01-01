@@ -16697,5 +16697,390 @@ namespace Silo.Shared
                 return ResourceManager.GetString("APP_StringKeys_Error_DuplicateActionRequested");
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to طراح گردش کار هوشمند.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Title
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Title");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to نام گردش کار.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Name
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Name");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to گردش کار جدید.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_New
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_New");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to انتخاب گردش کار.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Select
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Select");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to افزودن مرحله هوش مصنوعی.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_AddAgent
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_AddAgent");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to افزودن شرط.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_AddCondition
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_AddCondition");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to افزودن خروجی.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_AddOutput
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_AddOutput");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to شروع.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Start
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Start");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to مرحله هوش مصنوعی.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Agent
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Agent");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to شرط.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Condition
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Condition");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to خروجی.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Output
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Output");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to تنظیمات مرحله.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Properties
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Properties");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to عنوان مرحله.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_StepTitle
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_StepTitle");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to دستورالعمل.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Instructions
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Instructions");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to اگر متن شامل این عبارت بود.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Contains
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Contains");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to مرحله بعد.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Next
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Next");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to بله.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Yes
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Yes");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to خیر.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_No
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_No");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to حذف اتصال‌ها.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Disconnect
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Disconnect");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to حذف مرحله.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_RemoveStep
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_RemoveStep");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to ورودی.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Input
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Input");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to اجرا.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Run
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Run");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to نتیجه.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Result
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Result");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to مراحل اجرا.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Steps
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Steps");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to تاریخچه اجرا.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_History
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_History");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to موفق.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Succeeded
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Succeeded");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to توکن.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Tokens
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Tokens");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to برای تنظیم، یک مرحله را انتخاب کنید.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_SelectStep
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_SelectStep");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to ساختار گردش کار معتبر نیست.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Invalid
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Invalid");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to همه مراحل باید متصل باشند.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_Disconnected
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_Disconnected");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to دستورالعمل یا عبارت شرط را وارد کنید.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_ConfigRequired
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_ConfigRequired");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to نام گردش کار را وارد کنید.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_NameRequired
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_NameRequired");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to ورودی را وارد کنید (حداکثر ۴۰۰۰ نویسه).
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_InputRequired
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_InputRequired");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to اعتبار استفاده از دستیار هوشمند به پایان رسیده است.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_NoCredit
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_NoCredit");
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to برای اجرا ابتدا ذخیره کنید.
+        /// </summary>
+        public static string APP_StringKeys_AiWorkflow_SaveFirst
+        {
+            get
+            {
+                return ResourceManager.GetString("APP_StringKeys_AiWorkflow_SaveFirst");
+            }
+        }
     }
 }

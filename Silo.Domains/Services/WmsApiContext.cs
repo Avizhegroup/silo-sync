@@ -75,6 +75,8 @@ public partial class WmsApiContext(IConfiguration configuration
     public DbSet<Print> Prints { get; set; }
     public DbSet<UserToken> UserTokens { get; set; }
     public DbSet<ChatSessions> ChatSessions { get; set; }
+    public DbSet<AiWorkflows> AiWorkflows { get; set; }
+    public DbSet<AiWorkflowRuns> AiWorkflowRuns { get; set; }
     public DbSet<PrintFormat> PrintFormats { get; set; }
     public DbSet<TablesChangeLog> TagChangeLog { get; set; }
     public DbSet<GPSLogs> GpsLogs { get; set; }
@@ -485,6 +487,11 @@ public partial class WmsApiContext(IConfiguration configuration
            .WithMany(p => p.DynamicFields)
            .HasForeignKey(p => p.ProductType)
            .HasPrincipalKey(p => p.Code);
+
+        modelBuilder.Entity<AiWorkflowRuns>()
+            .HasOne(p => p.Workflow)
+            .WithMany(p => p.Runs)
+            .HasForeignKey(p => p.WorkflowId);
 
         base.OnModelCreating(modelBuilder);
     }

@@ -4668,4 +4668,109 @@
   <data name="APP_StringKeys_ActionTypeKind" xml:space="preserve">
     <value>جنس عملیات</value>
   </data>
+  <data name="APP_StringKeys_AiWorkflow_Title" xml:space="preserve">
+    <value>طراح گردش کار هوشمند</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Name" xml:space="preserve">
+    <value>نام گردش کار</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_New" xml:space="preserve">
+    <value>گردش کار جدید</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Select" xml:space="preserve">
+    <value>انتخاب گردش کار</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_AddAgent" xml:space="preserve">
+    <value>افزودن مرحله هوش مصنوعی</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_AddCondition" xml:space="preserve">
+    <value>افزودن شرط</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_AddOutput" xml:space="preserve">
+    <value>افزودن خروجی</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Start" xml:space="preserve">
+    <value>شروع</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Agent" xml:space="preserve">
+    <value>مرحله هوش مصنوعی</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Condition" xml:space="preserve">
+    <value>شرط</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Output" xml:space="preserve">
+    <value>خروجی</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Properties" xml:space="preserve">
+    <value>تنظیمات مرحله</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_StepTitle" xml:space="preserve">
+    <value>عنوان مرحله</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Instructions" xml:space="preserve">
+    <value>دستورالعمل</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Contains" xml:space="preserve">
+    <value>اگر متن شامل این عبارت بود</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Next" xml:space="preserve">
+    <value>مرحله بعد</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Yes" xml:space="preserve">
+    <value>بله</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_No" xml:space="preserve">
+    <value>خیر</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Disconnect" xml:space="preserve">
+    <value>حذف اتصال‌ها</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_RemoveStep" xml:space="preserve">
+    <value>حذف مرحله</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Input" xml:space="preserve">
+    <value>ورودی</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Run" xml:space="preserve">
+    <value>اجرا</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Result" xml:space="preserve">
+    <value>نتیجه</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Steps" xml:space="preserve">
+    <value>مراحل اجرا</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_History" xml:space="preserve">
+    <value>تاریخچه اجرا</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Succeeded" xml:space="preserve">
+    <value>موفق</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Tokens" xml:space="preserve">
+    <value>توکن</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_SelectStep" xml:space="preserve">
+    <value>برای تنظیم، یک مرحله را انتخاب کنید</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Invalid" xml:space="preserve">
+    <value>ساختار گردش کار معتبر نیست</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_Disconnected" xml:space="preserve">
+    <value>همه مراحل باید متصل باشند</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_ConfigRequired" xml:space="preserve">
+    <value>دستورالعمل یا عبارت شرط را وارد کنید</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_NameRequired" xml:space="preserve">
+    <value>نام گردش کار را وارد کنید</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_InputRequired" xml:space="preserve">
+    <value>ورودی را وارد کنید (حداکثر ۴۰۰۰ نویسه)</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_NoCredit" xml:space="preserve">
+    <value>اعتبار استفاده از دستیار هوشمند به پایان رسیده است</value>
+  </data>
+  <data name="APP_StringKeys_AiWorkflow_SaveFirst" xml:space="preserve">
+    <value>برای اجرا ابتدا ذخیره کنید</value>
+  </data>
 </root>

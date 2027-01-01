@@ -12,17 +12,17 @@
             <TelerikDropDownList Data="@Workflows" TItem="GetAllAiWorkflowsDto" TValue="int"
                                  Value="@WorkflowId" ValueChanged="@((int id) => OnWorkflowValueChanged(id))"
                                  TextField="@nameof(GetAllAiWorkflowsDto.Name)" ValueField="@nameof(GetAllAiWorkflowsDto.Id)"
-                                 DefaultText="@TextResources.APP_StringKeys_AiWorkflow_Select" Width="220px" />
+                                 DefaultText="انتخاب گردش کار" Width="220px" />
             <TelerikTextBox Value="@Name" ValueChanged="@((string value) => OnNameValueChanged(value))"
-                            Placeholder="@TextResources.APP_StringKeys_AiWorkflow_Name" Width="220px" />
-            <TelerikButton OnClick="@OnNewClick" Icon="@SvgIcon.Plus">@TextResources.APP_StringKeys_AiWorkflow_New</TelerikButton>
+                            Placeholder="نام گردش کار" Width="220px" />
+            <TelerikButton OnClick="@OnNewClick" Icon="@SvgIcon.Plus">جدید</TelerikButton>
             <TelerikButton OnClick="@OnSaveClick" Icon="@SvgIcon.Save"
-                           ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">@TextResources.APP_StringKeys_Save</TelerikButton>
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">ذخیره</TelerikButton>
             <TelerikButton OnClick="@OnDeleteClick" Icon="@SvgIcon.Trash" Enabled="@(WorkflowId > 0)"
-                           ThemeColor="@ThemeConstants.Button.ThemeColor.Error" Title="@TextResources.APP_StringKeys_Message_Delete" />
-            <TelerikButton OnClick="@(() => AddNode(WorkflowNodeType.Agent))">@TextResources.APP_StringKeys_AiWorkflow_AddAgent</TelerikButton>
-            <TelerikButton OnClick="@(() => AddNode(WorkflowNodeType.Condition))">@TextResources.APP_StringKeys_AiWorkflow_AddCondition</TelerikButton>
-            <TelerikButton OnClick="@(() => AddNode(WorkflowNodeType.Output))">@TextResources.APP_StringKeys_AiWorkflow_AddOutput</TelerikButton>
+                           ThemeColor="@ThemeConstants.Button.ThemeColor.Error" Title="حذف" />
+            <TelerikButton OnClick="@(() => AddNode(WorkflowNodeType.Agent))">افزودن عامل</TelerikButton>
+            <TelerikButton OnClick="@(() => AddNode(WorkflowNodeType.Condition))">افزودن شرط</TelerikButton>
+            <TelerikButton OnClick="@(() => AddNode(WorkflowNodeType.Output))">افزودن خروجی</TelerikButton>
         </div>
     </div>
 
@@ -71,26 +71,26 @@
 
         <div class="col-lg-3">
             <div class="card shadow-sm border-0 h-100">
-                <div class="card-header bg-transparent fw-semibold">@TextResources.APP_StringKeys_AiWorkflow_Properties</div>
+                <div class="card-header bg-transparent fw-semibold">ویژگی‌ها</div>
                 <div class="card-body d-flex flex-column gap-2">
                     @if (Selected is null)
                     {
-                        <span class="text-muted">@TextResources.APP_StringKeys_AiWorkflow_SelectStep</span>
+                        <span class="text-muted">یک گام را انتخاب کنید</span>
                     }
                     else
                     {
-                        <label class="mb-0">@TextResources.APP_StringKeys_AiWorkflow_StepTitle</label>
+                        <label class="mb-0">عنوان گام</label>
                         <TelerikTextBox @bind-Value="Selected.Title" MaxLength="100" />
 
                         @if (Selected.Type is WorkflowNodeType.Agent or WorkflowNodeType.Condition)
                         {
-                            <label class="mb-0">@(Selected.Type == WorkflowNodeType.Agent ? TextResources.APP_StringKeys_AiWorkflow_Instructions : TextResources.APP_StringKeys_AiWorkflow_Contains)</label>
+                            <label class="mb-0">@(Selected.Type == WorkflowNodeType.Agent ? "دستورالعمل‌ها" : "عبارت شامل")</label>
                             <TelerikTextArea @bind-Value="Selected.Config" Rows="5" MaxLength="@WorkflowDefinitionValidator.MaxTextLength" />
                         }
 
                         @foreach (var port in GetOutputPorts(Selected))
                         {
-                            <label class="mb-0">@TextResources.APP_StringKeys_AiWorkflow_Next @GetBranchName(port.Branch)</label>
+                            <label class="mb-0">بعدی @GetBranchName(port.Branch)</label>
                             <TelerikDropDownList Data="@GetTargets(Selected)" TItem="WorkflowNodeDto" TValue="string"
                                                  Value="@GetTargetId(Selected, port.Branch)"
                                                  ValueChanged="@((string id) => Connect(Selected, port.Branch, id))"
@@ -98,11 +98,11 @@
                                                  DefaultText="-" />
                         }
 
-                        <TelerikButton OnClick="@OnDisconnectClick">@TextResources.APP_StringKeys_AiWorkflow_Disconnect</TelerikButton>
+                        <TelerikButton OnClick="@OnDisconnectClick">قطع اتصال</TelerikButton>
                         @if (Selected.Type != WorkflowNodeType.Start)
                         {
                             <TelerikButton OnClick="@OnRemoveNodeClick" ThemeColor="@ThemeConstants.Button.ThemeColor.Error">
-                                @TextResources.APP_StringKeys_AiWorkflow_RemoveStep
+                                حذف گام
                             </TelerikButton>
                         }
                     }
@@ -113,21 +113,21 @@
 
     <div class="card shadow-sm border-0 mb-3">
         <div class="card-body d-flex flex-column gap-2">
-            <label class="mb-0">@TextResources.APP_StringKeys_AiWorkflow_Input</label>
+            <label class="mb-0">ورودی</label>
             <TelerikTextArea @bind-Value="Input" Rows="3" MaxLength="@WorkflowDefinitionValidator.MaxTextLength" />
             <div class="d-flex align-items-center gap-2">
                 <TelerikButton OnClick="@OnRunClick" Icon="@SvgIcon.Play" Enabled="@(WorkflowId > 0 && !IsDirty)"
-                               ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">@TextResources.APP_StringKeys_AiWorkflow_Run</TelerikButton>
+                               ThemeColor="@ThemeConstants.Button.ThemeColor.Primary">اجرای گردش کار</TelerikButton>
                 @if (WorkflowId == 0 || IsDirty)
                 {
-                    <span class="text-muted">@TextResources.APP_StringKeys_AiWorkflow_SaveFirst</span>
+                    <span class="text-muted">ابتدا گردش کار را ذخیره کنید</span>
                 }
             </div>
             @if (RunResult is not null)
             {
                 @if (RunResult.IsSuccess)
                 {
-                    <div class="fw-semibold">@TextResources.APP_StringKeys_AiWorkflow_Result</div>
+                    <div class="fw-semibold">نتیجه</div>
                     <div class="workflow-text" dir="auto">@RunResult.Output</div>
                 }
                 else
@@ -137,7 +137,7 @@
 
                 @if (RunResult.Steps.Any())
                 {
-                    <div class="fw-semibold">@TextResources.APP_StringKeys_AiWorkflow_Steps</div>
+                    <div class="fw-semibold">گام‌ها</div>
                     @foreach (var step in RunResult.Steps)
                     {
                         <details>
@@ -151,16 +151,16 @@
     </div>
 
     <div class="card shadow-sm border-0">
-        <div class="card-header bg-transparent fw-semibold">@TextResources.APP_StringKeys_AiWorkflow_History</div>
+        <div class="card-header bg-transparent fw-semibold">تاریخچه اجراها</div>
         <div class="card-body p-0">
             <TelerikGrid Data="@Runs" Pageable="true" PageSize="10" Sortable="true">
                 <GridColumns>
-                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.CreatedDate)" Title="@TextResources.APP_StringKeys_AiWorkflow_History"
+                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.CreatedDate)" Title="تاریخچه اجراها"
                                 DisplayFormat="{0:yyyy/MM/dd HH:mm}" Width="180px" />
-                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.Input)" Title="@TextResources.APP_StringKeys_AiWorkflow_Input" />
-                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.Output)" Title="@TextResources.APP_StringKeys_AiWorkflow_Result" />
-                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.IsSuccess)" Title="@TextResources.APP_StringKeys_AiWorkflow_Succeeded" Width="100px" />
-                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.TotalTokenCount)" Title="@TextResources.APP_StringKeys_AiWorkflow_Tokens" Width="110px" />
+                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.Input)" Title="ورودی" />
+                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.Output)" Title="نتیجه" />
+                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.IsSuccess)" Title="موفق" Width="100px" />
+                    <GridColumn Field="@nameof(GetAiWorkflowRunsDto.TotalTokenCount)" Title="توکن‌ها" Width="110px" />
                 </GridColumns>
             </TelerikGrid>
         </div>
@@ -170,4 +170,4 @@
 <TelerikLoaderContainer Visible="IsLoading"
                         LoaderPosition="@LoaderPosition.End"
                         LoaderType="LoaderType.InfiniteSpinner"
-                        Text="@TextResources.APP_StringKeys_Loading" />
+                        Text="در حال بارگذاری" />
